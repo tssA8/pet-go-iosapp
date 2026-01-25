@@ -19,6 +19,7 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     @Published var isLoadingSnapshot = false
     @Published var error: String?
     @Published var cameraProfile: HMCameraProfile?
+    @Published var cameraStream: HMCameraStream?
     
     private let analyzeSnapshotUseCase: AnalyzeSnapshotUseCase
     private let cameraRepository: CameraRepositoryProtocol
@@ -34,7 +35,15 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
             print("CameraDetailViewModel: Fetching profile for camera \(camera.name) (\(camera.id))")
             self.cameraProfile = await cameraRepository.getCameraProfile(id: camera.id)
             
-            if self.cameraProfile == nil {
+            if let profile = self.cameraProfile {
+                if let streamControl = profile.streamControl {
+                    streamControl.delegate = self
+                    print("CameraDetailViewModel: Starting live stream...")
+                    streamControl.startStream()
+                } else {
+                    print("CameraDetailViewModel: Camera does not support streaming.")
+                }
+            } else {
                 print("CameraDetailViewModel: Profile not found for ID \(camera.id).")
                 self.error = "Camera profile not found."
             }
@@ -42,6 +51,8 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     }
     
     func onDisappear() {
+        cameraProfile?.streamControl?.stopStream()
+        cameraStream = nil
     }
     
     func onAnalyzeTapped() {
@@ -92,15 +103,20 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
 extension CameraDetailViewModel: HMCameraStreamControlDelegate {
     func cameraStreamControlDidStartStream(_ cameraStreamControl: HMCameraStreamControl) {
         print("CameraDetailViewModel: Stream started successfully!")
+        if let stream = cameraStreamControl.cameraStream {
+            Task { @MainActor in
+                self.cameraStream = stream
+            }
+        }
     }
     
     func cameraStreamControl(_ cameraStreamControl: HMCameraStreamControl, didStopStreamWithError error: Error?) {
         print("CameraDetailViewModel: Stream stopped. Error: \(String(describing: error))")
-        if let error = error {
-             // Dispatch to main because this delegate might be on bg thread
-             Task { @MainActor in
-                 self.error = error.localizedDescription
-             }
+        Task { @MainActor in
+            self.cameraStream = nil
+            if let error = error {
+                self.error = error.localizedDescription
+            }
         }
     }
 }

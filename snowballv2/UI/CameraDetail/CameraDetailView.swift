@@ -21,6 +21,10 @@ struct CameraDetailView: View {
                 if viewModel.isLoadingSnapshot {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else if let stream = viewModel.cameraStream {
+                    CameraStreamView(stream: stream)
+                        .frame(height: 240)
+                        .cornerRadius(12)
                 } else if let image = viewModel.snapshotImage {
                     Image(uiImage: image)
                         .resizable()
