@@ -14,6 +14,29 @@
 		9F74FE672F25D41100C3CA58 /* snowballv2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE662F25D41100C3CA58 /* snowballv2Tests.swift */; };
 		9F74FE712F25D41100C3CA58 /* snowballv2UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE702F25D41100C3CA58 /* snowballv2UITests.swift */; };
 		9F74FE732F25D41100C3CA58 /* snowballv2UITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE722F25D41100C3CA58 /* snowballv2UITestsLaunchTests.swift */; };
+		9F74FE832F25D7BA00C3CA58 /* AIAnalyzerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE802F25D7BA00C3CA58 /* AIAnalyzerProtocol.swift */; };
+		9F74FE842F25D7BA00C3CA58 /* CoreMLAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE812F25D7BA00C3CA58 /* CoreMLAnalyzer.swift */; };
+		9F74FE8C2F25D7CD00C3CA58 /* CameraRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE852F25D7CD00C3CA58 /* CameraRepository.swift */; };
+		9F74FE8D2F25D7CD00C3CA58 /* HomeRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE862F25D7CD00C3CA58 /* HomeRepository.swift */; };
+		9F74FE8E2F25D7CD00C3CA58 /* RoomRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE872F25D7CD00C3CA58 /* RoomRepository.swift */; };
+		9F74FE8F2F25D7CD00C3CA58 /* HomeKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE892F25D7CD00C3CA58 /* HomeKitService.swift */; };
+		9F74FE922F25D7DC00C3CA58 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE902F25D7DC00C3CA58 /* AppContainer.swift */; };
+		9F74FEA12F25D7ED00C3CA58 /* CameraEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE932F25D7ED00C3CA58 /* CameraEntity.swift */; };
+		9F74FEA22F25D7ED00C3CA58 /* HomeEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE942F25D7ED00C3CA58 /* HomeEntity.swift */; };
+		9F74FEA32F25D7ED00C3CA58 /* RoomEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE952F25D7ED00C3CA58 /* RoomEntity.swift */; };
+		9F74FEA42F25D7ED00C3CA58 /* CameraRepositoryProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE972F25D7ED00C3CA58 /* CameraRepositoryProtocol.swift */; };
+		9F74FEA52F25D7ED00C3CA58 /* HomeRepositoryProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE982F25D7ED00C3CA58 /* HomeRepositoryProtocol.swift */; };
+		9F74FEA62F25D7ED00C3CA58 /* RoomRepositoryProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE992F25D7ED00C3CA58 /* RoomRepositoryProtocol.swift */; };
+		9F74FEA72F25D7ED00C3CA58 /* AnalyzeSnapshotUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE9B2F25D7ED00C3CA58 /* AnalyzeSnapshotUseCase.swift */; };
+		9F74FEA82F25D7ED00C3CA58 /* LoadAccessoriesUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE9C2F25D7ED00C3CA58 /* LoadAccessoriesUseCase.swift */; };
+		9F74FEA92F25D7ED00C3CA58 /* LoadHomesUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE9D2F25D7ED00C3CA58 /* LoadHomesUseCase.swift */; };
+		9F74FEAA2F25D7ED00C3CA58 /* LoadRoomsUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE9E2F25D7ED00C3CA58 /* LoadRoomsUseCase.swift */; };
+		9F74FEB52F25D7FD00C3CA58 /* CameraDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEAB2F25D7FD00C3CA58 /* CameraDetailView.swift */; };
+		9F74FEB62F25D7FD00C3CA58 /* CameraDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEAC2F25D7FD00C3CA58 /* CameraDetailViewModel.swift */; };
+		9F74FEB72F25D7FD00C3CA58 /* HomeListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEAE2F25D7FD00C3CA58 /* HomeListView.swift */; };
+		9F74FEB82F25D7FD00C3CA58 /* HomeListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEAF2F25D7FD00C3CA58 /* HomeListViewModel.swift */; };
+		9F74FEB92F25D7FD00C3CA58 /* RoomListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEB12F25D7FD00C3CA58 /* RoomListView.swift */; };
+		9F74FEBA2F25D7FD00C3CA58 /* RoomListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEB22F25D7FD00C3CA58 /* RoomListViewModel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -45,6 +68,29 @@
 		9F74FE6C2F25D41100C3CA58 /* snowballv2UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = snowballv2UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F74FE702F25D41100C3CA58 /* snowballv2UITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = snowballv2UITests.swift; sourceTree = "<group>"; };
 		9F74FE722F25D41100C3CA58 /* snowballv2UITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = snowballv2UITestsLaunchTests.swift; sourceTree = "<group>"; };
+		9F74FE802F25D7BA00C3CA58 /* AIAnalyzerProtocol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AIAnalyzerProtocol.swift; sourceTree = "<group>"; };
+		9F74FE812F25D7BA00C3CA58 /* CoreMLAnalyzer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CoreMLAnalyzer.swift; sourceTree = "<group>"; };
+		9F74FE852F25D7CD00C3CA58 /* CameraRepository.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraRepository.swift; sourceTree = "<group>"; };
+		9F74FE862F25D7CD00C3CA58 /* HomeRepository.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeRepository.swift; sourceTree = "<group>"; };
+		9F74FE872F25D7CD00C3CA58 /* RoomRepository.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoomRepository.swift; sourceTree = "<group>"; };
+		9F74FE892F25D7CD00C3CA58 /* HomeKitService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeKitService.swift; sourceTree = "<group>"; };
+		9F74FE902F25D7DC00C3CA58 /* AppContainer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
+		9F74FE932F25D7ED00C3CA58 /* CameraEntity.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraEntity.swift; sourceTree = "<group>"; };
+		9F74FE942F25D7ED00C3CA58 /* HomeEntity.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeEntity.swift; sourceTree = "<group>"; };
+		9F74FE952F25D7ED00C3CA58 /* RoomEntity.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoomEntity.swift; sourceTree = "<group>"; };
+		9F74FE972F25D7ED00C3CA58 /* CameraRepositoryProtocol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraRepositoryProtocol.swift; sourceTree = "<group>"; };
+		9F74FE982F25D7ED00C3CA58 /* HomeRepositoryProtocol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeRepositoryProtocol.swift; sourceTree = "<group>"; };
+		9F74FE992F25D7ED00C3CA58 /* RoomRepositoryProtocol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoomRepositoryProtocol.swift; sourceTree = "<group>"; };
+		9F74FE9B2F25D7ED00C3CA58 /* AnalyzeSnapshotUseCase.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AnalyzeSnapshotUseCase.swift; sourceTree = "<group>"; };
+		9F74FE9C2F25D7ED00C3CA58 /* LoadAccessoriesUseCase.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LoadAccessoriesUseCase.swift; sourceTree = "<group>"; };
+		9F74FE9D2F25D7ED00C3CA58 /* LoadHomesUseCase.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LoadHomesUseCase.swift; sourceTree = "<group>"; };
+		9F74FE9E2F25D7ED00C3CA58 /* LoadRoomsUseCase.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LoadRoomsUseCase.swift; sourceTree = "<group>"; };
+		9F74FEAB2F25D7FD00C3CA58 /* CameraDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraDetailView.swift; sourceTree = "<group>"; };
+		9F74FEAC2F25D7FD00C3CA58 /* CameraDetailViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraDetailViewModel.swift; sourceTree = "<group>"; };
+		9F74FEAE2F25D7FD00C3CA58 /* HomeListView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeListView.swift; sourceTree = "<group>"; };
+		9F74FEAF2F25D7FD00C3CA58 /* HomeListViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeListViewModel.swift; sourceTree = "<group>"; };
+		9F74FEB12F25D7FD00C3CA58 /* RoomListView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoomListView.swift; sourceTree = "<group>"; };
+		9F74FEB22F25D7FD00C3CA58 /* RoomListViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoomListViewModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -75,6 +121,11 @@
 		9F74FE482F25D40F00C3CA58 = {
 			isa = PBXGroup;
 			children = (
+				9F74FEB42F25D7FD00C3CA58 /* UI */,
+				9F74FEA02F25D7ED00C3CA58 /* Domain */,
+				9F74FE912F25D7DC00C3CA58 /* DI */,
+				9F74FE8B2F25D7CD00C3CA58 /* Data */,
+				9F74FE822F25D7BA00C3CA58 /* AI */,
 				9F74FE532F25D41000C3CA58 /* snowballv2 */,
 				9F74FE652F25D41100C3CA58 /* snowballv2Tests */,
 				9F74FE6F2F25D41100C3CA58 /* snowballv2UITests */,
@@ -127,6 +178,141 @@
 				9F74FE722F25D41100C3CA58 /* snowballv2UITestsLaunchTests.swift */,
 			);
 			path = snowballv2UITests;
+			sourceTree = "<group>";
+		};
+		9F74FE7F2F25D7BA00C3CA58 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		9F74FE822F25D7BA00C3CA58 /* AI */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE7F2F25D7BA00C3CA58 /* Model */,
+				9F74FE802F25D7BA00C3CA58 /* AIAnalyzerProtocol.swift */,
+				9F74FE812F25D7BA00C3CA58 /* CoreMLAnalyzer.swift */,
+			);
+			name = AI;
+			path = snowballv2/AI;
+			sourceTree = "<group>";
+		};
+		9F74FE882F25D7CD00C3CA58 /* Repository */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE852F25D7CD00C3CA58 /* CameraRepository.swift */,
+				9F74FE862F25D7CD00C3CA58 /* HomeRepository.swift */,
+				9F74FE872F25D7CD00C3CA58 /* RoomRepository.swift */,
+			);
+			path = Repository;
+			sourceTree = "<group>";
+		};
+		9F74FE8A2F25D7CD00C3CA58 /* Service */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE892F25D7CD00C3CA58 /* HomeKitService.swift */,
+			);
+			path = Service;
+			sourceTree = "<group>";
+		};
+		9F74FE8B2F25D7CD00C3CA58 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE882F25D7CD00C3CA58 /* Repository */,
+				9F74FE8A2F25D7CD00C3CA58 /* Service */,
+			);
+			name = Data;
+			path = snowballv2/Data;
+			sourceTree = "<group>";
+		};
+		9F74FE912F25D7DC00C3CA58 /* DI */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE902F25D7DC00C3CA58 /* AppContainer.swift */,
+			);
+			name = DI;
+			path = snowballv2/DI;
+			sourceTree = "<group>";
+		};
+		9F74FE962F25D7ED00C3CA58 /* Entity */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE932F25D7ED00C3CA58 /* CameraEntity.swift */,
+				9F74FE942F25D7ED00C3CA58 /* HomeEntity.swift */,
+				9F74FE952F25D7ED00C3CA58 /* RoomEntity.swift */,
+			);
+			path = Entity;
+			sourceTree = "<group>";
+		};
+		9F74FE9A2F25D7ED00C3CA58 /* Repository */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE972F25D7ED00C3CA58 /* CameraRepositoryProtocol.swift */,
+				9F74FE982F25D7ED00C3CA58 /* HomeRepositoryProtocol.swift */,
+				9F74FE992F25D7ED00C3CA58 /* RoomRepositoryProtocol.swift */,
+			);
+			path = Repository;
+			sourceTree = "<group>";
+		};
+		9F74FE9F2F25D7ED00C3CA58 /* UseCase */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE9B2F25D7ED00C3CA58 /* AnalyzeSnapshotUseCase.swift */,
+				9F74FE9C2F25D7ED00C3CA58 /* LoadAccessoriesUseCase.swift */,
+				9F74FE9D2F25D7ED00C3CA58 /* LoadHomesUseCase.swift */,
+				9F74FE9E2F25D7ED00C3CA58 /* LoadRoomsUseCase.swift */,
+			);
+			path = UseCase;
+			sourceTree = "<group>";
+		};
+		9F74FEA02F25D7ED00C3CA58 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FE962F25D7ED00C3CA58 /* Entity */,
+				9F74FE9A2F25D7ED00C3CA58 /* Repository */,
+				9F74FE9F2F25D7ED00C3CA58 /* UseCase */,
+			);
+			name = Domain;
+			path = snowballv2/Domain;
+			sourceTree = "<group>";
+		};
+		9F74FEAD2F25D7FD00C3CA58 /* CameraDetail */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FEAB2F25D7FD00C3CA58 /* CameraDetailView.swift */,
+				9F74FEAC2F25D7FD00C3CA58 /* CameraDetailViewModel.swift */,
+			);
+			path = CameraDetail;
+			sourceTree = "<group>";
+		};
+		9F74FEB02F25D7FD00C3CA58 /* HomeList */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FEAE2F25D7FD00C3CA58 /* HomeListView.swift */,
+				9F74FEAF2F25D7FD00C3CA58 /* HomeListViewModel.swift */,
+			);
+			path = HomeList;
+			sourceTree = "<group>";
+		};
+		9F74FEB32F25D7FD00C3CA58 /* RoomList */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FEB12F25D7FD00C3CA58 /* RoomListView.swift */,
+				9F74FEB22F25D7FD00C3CA58 /* RoomListViewModel.swift */,
+			);
+			path = RoomList;
+			sourceTree = "<group>";
+		};
+		9F74FEB42F25D7FD00C3CA58 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				9F74FEAD2F25D7FD00C3CA58 /* CameraDetail */,
+				9F74FEB02F25D7FD00C3CA58 /* HomeList */,
+				9F74FEB32F25D7FD00C3CA58 /* RoomList */,
+			);
+			name = UI;
+			path = snowballv2/UI;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -259,8 +445,31 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9F74FE8E2F25D7CD00C3CA58 /* RoomRepository.swift in Sources */,
+				9F74FE8F2F25D7CD00C3CA58 /* HomeKitService.swift in Sources */,
+				9F74FEA52F25D7ED00C3CA58 /* HomeRepositoryProtocol.swift in Sources */,
+				9F74FE922F25D7DC00C3CA58 /* AppContainer.swift in Sources */,
+				9F74FEA72F25D7ED00C3CA58 /* AnalyzeSnapshotUseCase.swift in Sources */,
+				9F74FEA62F25D7ED00C3CA58 /* RoomRepositoryProtocol.swift in Sources */,
+				9F74FEB62F25D7FD00C3CA58 /* CameraDetailViewModel.swift in Sources */,
+				9F74FEB72F25D7FD00C3CA58 /* HomeListView.swift in Sources */,
+				9F74FE8C2F25D7CD00C3CA58 /* CameraRepository.swift in Sources */,
+				9F74FEB92F25D7FD00C3CA58 /* RoomListView.swift in Sources */,
 				9F74FE572F25D41000C3CA58 /* ContentView.swift in Sources */,
+				9F74FEA92F25D7ED00C3CA58 /* LoadHomesUseCase.swift in Sources */,
+				9F74FEA32F25D7ED00C3CA58 /* RoomEntity.swift in Sources */,
+				9F74FE832F25D7BA00C3CA58 /* AIAnalyzerProtocol.swift in Sources */,
+				9F74FEAA2F25D7ED00C3CA58 /* LoadRoomsUseCase.swift in Sources */,
+				9F74FEB82F25D7FD00C3CA58 /* HomeListViewModel.swift in Sources */,
+				9F74FEB52F25D7FD00C3CA58 /* CameraDetailView.swift in Sources */,
 				9F74FE552F25D41000C3CA58 /* snowballv2App.swift in Sources */,
+				9F74FEA12F25D7ED00C3CA58 /* CameraEntity.swift in Sources */,
+				9F74FE8D2F25D7CD00C3CA58 /* HomeRepository.swift in Sources */,
+				9F74FEA22F25D7ED00C3CA58 /* HomeEntity.swift in Sources */,
+				9F74FE842F25D7BA00C3CA58 /* CoreMLAnalyzer.swift in Sources */,
+				9F74FEBA2F25D7FD00C3CA58 /* RoomListViewModel.swift in Sources */,
+				9F74FEA42F25D7ED00C3CA58 /* CameraRepositoryProtocol.swift in Sources */,
+				9F74FEA82F25D7ED00C3CA58 /* LoadAccessoriesUseCase.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -9,9 +9,11 @@ import SwiftUI
 
 @main
 struct snowballv2App: App {
+    let container = AppContainer()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            HomeListView(viewModel: container.makeHomeListViewModel())
         }
     }
 }
