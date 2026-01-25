@@ -9,14 +9,15 @@ import SwiftUI
 
 struct HomeListView: View {
     @StateObject var viewModel: HomeListViewModel
+    @EnvironmentObject var container: AppContainer
 
     var body: some View {
         NavigationView {
             List(viewModel.homes) { home in
                 NavigationLink(destination: RoomListView(
-                    viewModel: AppContainer().makeRoomListViewModel(homeID: home.id),
+                    viewModel: container.makeRoomListViewModel(homeID: home.id),
                     makeCameraDetailViewModel: { camera in
-                        AppContainer().makeCameraDetailViewModel(camera: camera)
+                        container.makeCameraDetailViewModel(camera: camera)
                     }
                 )) {
                     Text(home.name)

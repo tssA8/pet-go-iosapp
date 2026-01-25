@@ -14,6 +14,7 @@ struct snowballv2App: App {
     var body: some Scene {
         WindowGroup {
             HomeListView(viewModel: container.makeHomeListViewModel())
+                .environmentObject(container)
         }
     }
 }

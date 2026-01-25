@@ -26,12 +26,14 @@ enum HomeKitAuthError: LocalizedError {
 final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDelegate {
 
     private let manager = HMHomeManager()
+    private let instanceID = UUID().uuidString.prefix(8)
 
     private var homesContinuation: CheckedContinuation<[HomeEntity], Error>?
     private var authContinuation: CheckedContinuation<Void, Error>?
 
     override init() {
         super.init()
+        print("HomeKitService[\(instanceID)]: INIT")
         manager.delegate = self
     }
 
@@ -39,7 +41,7 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
 
     func requestAuthorization() async throws {
         let status = manager.authorizationStatus
-        print("HomeKitService: requestAuthorization status: \(status.rawValue)")
+        print("HomeKitService[\(instanceID)]: requestAuthorization status: \(status.rawValue)")
 
         // 已授權就直接回
         if status.contains(.authorized) { return }
@@ -67,9 +69,9 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
     // MARK: - Fetch Homes
 
     func fetchHomes() async throws -> [HomeEntity] {
-        print("HomeKitService: Fetching homes...")
+        print("HomeKitService[\(instanceID)]: Fetching homes...")
         let status = manager.authorizationStatus
-        print("HomeKitService: Auth status: \(status.rawValue)")
+        print("HomeKitService[\(instanceID)]: Auth status: \(status.rawValue)")
 
         if !status.contains(.authorized) {
             do {
@@ -108,7 +110,7 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
 
     nonisolated func homeManagerDidUpdateHomes(_ manager: HMHomeManager) {
         Task { @MainActor in
-            print("HomeKitService: Did update homes. Count: \(manager.homes.count)")
+            print("HomeKitService[\(instanceID)]: Did update homes. Count: \(manager.homes.count)")
             if let continuation = homesContinuation {
                 continuation.resume(returning: mapHomes())
                 homesContinuation = nil
@@ -119,7 +121,7 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
     nonisolated func homeManagerDidUpdateAuthorizationStatus(_ manager: HMHomeManager) {
         Task { @MainActor in
             let status = manager.authorizationStatus
-            print("HomeKitService: Auth status updated: \(status.rawValue)")
+            print("HomeKitService[\(instanceID)]: Auth status updated: \(status.rawValue)")
 
             if status.contains(.authorized) {
                 authContinuation?.resume()
@@ -155,16 +157,27 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
     }
 
     func fetchCameraProfile(id: UUID) async -> HMCameraProfile? {
-        print("HomeKitService: fetchCameraProfile for ID: \(id)")
-        for home in manager.homes {
-            if let accessory = home.accessories.first(where: { $0.uniqueIdentifier == id }) {
-                print("HomeKitService: Found accessory for profile: \(accessory.name)")
-                let profile = accessory.cameraProfiles?.first
-                print("HomeKitService: Returning profile: \(profile != nil ? "Success" : "Nil")")
-                return profile
+        print("HomeKitService[\(instanceID)]: Looking for camera profile with ID: \(id)")
+        
+        // Try up to 5 times with small delays if accessory found but profile is nil
+        for attempt in 1...5 {
+            for home in manager.homes {
+                if let accessory = home.accessories.first(where: { $0.uniqueIdentifier == id }) {
+                    print("HomeKitService[\(instanceID)]: Found accessory: \(accessory.name) (Attempt \(attempt))")
+                    if let profile = accessory.cameraProfiles?.first {
+                        print("HomeKitService[\(instanceID)]: Found profile successfully.")
+                        return profile
+                    } else {
+                        print("HomeKitService[\(instanceID)]: Accessory found but cameraProfiles is empty. Waiting...")
+                    }
+                }
+            }
+            if attempt < 5 {
+                try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s delay
             }
         }
-        print("HomeKitService: Accessory with ID \(id) NOT found in any home during profile fetch.")
+        
+        print("HomeKitService[\(instanceID)]: Accessory with ID \(id) NOT found or missing profile after retries.")
         return nil
     }
 
