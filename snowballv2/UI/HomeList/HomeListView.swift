@@ -20,9 +20,19 @@ struct HomeListView: View {
                     }
                 )) {
                     Text(home.name)
+                        .foregroundColor(.primary) // Ensure visibility
                 }
             }
             .navigationTitle("Homes")
+            .onAppear {
+                viewModel.onAppear()
+            }
+            .overlay {
+                if let error = viewModel.error {
+                    Text("Error: \(error)")
+                        .foregroundColor(.red)
+                }
+            }
             .onAppear {
                 viewModel.onAppear()
             }

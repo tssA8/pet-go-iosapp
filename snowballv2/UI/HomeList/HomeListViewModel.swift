@@ -20,10 +20,15 @@ final class HomeListViewModel: ObservableObject {
     }
 
     func onAppear() {
+        print("HomeListViewModel: onAppear called.")
         Task {
             do {
-                homes = try await loadHomesUseCase.execute()
+                print("HomeListViewModel: Requesting homes...")
+                let fetchedHomes = try await loadHomesUseCase.execute()
+                print("HomeListViewModel: Got \(fetchedHomes.count) homes. Updating UI.")
+                self.homes = fetchedHomes
             } catch {
+                print("HomeListViewModel: Error loading homes: \(error)")
                 self.error = error.localizedDescription
             }
         }

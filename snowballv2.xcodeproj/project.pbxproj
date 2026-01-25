@@ -37,6 +37,7 @@
 		9F74FEB82F25D7FD00C3CA58 /* HomeListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEAF2F25D7FD00C3CA58 /* HomeListViewModel.swift */; };
 		9F74FEB92F25D7FD00C3CA58 /* RoomListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEB12F25D7FD00C3CA58 /* RoomListView.swift */; };
 		9F74FEBA2F25D7FD00C3CA58 /* RoomListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FEB22F25D7FD00C3CA58 /* RoomListViewModel.swift */; };
+		9F87D3A42F2614A40047A36C /* CameraStreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F87D3A32F2614A40047A36C /* CameraStreamView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -91,6 +92,7 @@
 		9F74FEAF2F25D7FD00C3CA58 /* HomeListViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeListViewModel.swift; sourceTree = "<group>"; };
 		9F74FEB12F25D7FD00C3CA58 /* RoomListView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoomListView.swift; sourceTree = "<group>"; };
 		9F74FEB22F25D7FD00C3CA58 /* RoomListViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoomListViewModel.swift; sourceTree = "<group>"; };
+		9F87D3A32F2614A40047A36C /* CameraStreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraStreamView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -280,6 +282,7 @@
 		9F74FEAD2F25D7FD00C3CA58 /* CameraDetail */ = {
 			isa = PBXGroup;
 			children = (
+				9F87D3A32F2614A40047A36C /* CameraStreamView.swift */,
 				9F74FEAB2F25D7FD00C3CA58 /* CameraDetailView.swift */,
 				9F74FEAC2F25D7FD00C3CA58 /* CameraDetailViewModel.swift */,
 			);
@@ -446,6 +449,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9F74FE8E2F25D7CD00C3CA58 /* RoomRepository.swift in Sources */,
+				9F87D3A42F2614A40047A36C /* CameraStreamView.swift in Sources */,
 				9F74FE8F2F25D7CD00C3CA58 /* HomeKitService.swift in Sources */,
 				9F74FEA52F25D7ED00C3CA58 /* HomeRepositoryProtocol.swift in Sources */,
 				9F74FE922F25D7DC00C3CA58 /* AppContainer.swift in Sources */,

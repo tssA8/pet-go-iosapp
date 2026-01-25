@@ -122,12 +122,22 @@ class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDelegate {
     }
     
     func fetchCameraProfile(id: UUID) async -> HMCameraProfile? {
+        print("HomeKitService: Looking for camera profile with ID: \(id)")
         // Iterate all homes to find the accessory
         for home in manager.homes {
+            print("HomeKitService: Checking home \(home.name). Accessories: \(home.accessories.count)")
             if let accessory = home.accessories.first(where: { $0.uniqueIdentifier == id }) {
-                return accessory.cameraProfiles?.first
+                print("HomeKitService: Found accessory: \(accessory.name). Profiles count: \(accessory.cameraProfiles?.count ?? 0)")
+                if let profile = accessory.cameraProfiles?.first {
+                    return profile
+                } else {
+                    print("HomeKitService: Accessory found but has NO camera profiles.")
+                }
+                // If found but no profile, we can stop searching or continue? Usually ID is unique.
+                return nil
             }
         }
+        print("HomeKitService: Accessory with ID \(id) NOT found in any home.")
         return nil
     }
 }
