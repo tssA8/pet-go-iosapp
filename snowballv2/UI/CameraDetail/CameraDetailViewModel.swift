@@ -36,6 +36,12 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
             self.cameraProfile = await cameraRepository.getCameraProfile(id: camera.id)
             
             if let profile = self.cameraProfile {
+                print("CameraDetailViewModel: --- Capability Log ---")
+                print("CameraDetailViewModel: Has streamControl: \(profile.streamControl != nil)")
+                print("CameraDetailViewModel: Has snapshotControl: \(profile.snapshotControl != nil)")
+                // Note: The following properties might depend on SDK version
+                // print("CameraDetailViewModel: StreamControl type: \(String(describing: type(of: profile.streamControl)))")
+                
                 if let streamControl = profile.streamControl {
                     streamControl.delegate = self
                     print("CameraDetailViewModel: Starting live stream...")
@@ -79,8 +85,12 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
                 }
                 
                 print("CameraDetailViewModel: Analyzing snapshot...")
-                // In a real app, we convert UIImage to CGImage for analyzeSnapshotUseCase
-                let result = try await analyzeSnapshotUseCase.execute(image: image.cgImage)
+                guard let cgImage = toCGImage(image) else {
+                    self.error = "Unable to extract CGImage from captured snapshot."
+                    return
+                }
+                
+                let result = try await analyzeSnapshotUseCase.execute(image: cgImage)
                 
                 await MainActor.run {
                     self.analysisResult = result
@@ -93,6 +103,15 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
         }
     }
     
+    private func toCGImage(_ image: UIImage) -> CGImage? {
+        if let cg = image.cgImage { return cg }
+        if let ci = image.ciImage {
+            let context = CIContext()
+            return context.createCGImage(ci, from: ci.extent)
+        }
+        return nil
+    }
+
     private func createDummyImage() -> CGImage? {
         // Just return a basic 1x1 image for mock
         let context = CGContext(data: nil, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 400, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
