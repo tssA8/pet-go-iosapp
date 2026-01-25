@@ -13,6 +13,7 @@ protocol HomeKitServiceProtocol {
     func fetchHomes() async throws -> [HomeEntity]
     func fetchAccessories(homeID: UUID) async throws -> [CameraEntity]
     func fetchRooms(homeID: UUID) async throws -> [RoomEntity]
+    func fetchCameraProfile(id: UUID) async -> HMCameraProfile?
 }
 
 class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDelegate {
@@ -118,6 +119,16 @@ class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDelegate {
         return home.rooms.map { room in
             RoomEntity(id: room.uniqueIdentifier, name: room.name)
         }
+    }
+    
+    func fetchCameraProfile(id: UUID) async -> HMCameraProfile? {
+        // Iterate all homes to find the accessory
+        for home in manager.homes {
+            if let accessory = home.accessories.first(where: { $0.uniqueIdentifier == id }) {
+                return accessory.cameraProfiles?.first
+            }
+        }
+        return nil
     }
 }
 

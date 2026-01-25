@@ -14,15 +14,20 @@ struct CameraDetailView: View {
         VStack {
             // Live View Placeholder
             ZStack {
-                Rectangle()
-                    .fill(Color.black)
-                    .frame(height: 300)
-                
-                Image(systemName: "video")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 50)
-                    .foregroundColor(.white)
+                if let profile = viewModel.cameraProfile {
+                    CameraStreamView(profile: profile)
+                        .frame(height: 300)
+                } else {
+                    Rectangle()
+                        .fill(Color.black)
+                        .frame(height: 300)
+                    
+                    Image(systemName: "video")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 50)
+                        .foregroundColor(.white)
+                }
             }
             
             Button(action: {
@@ -54,5 +59,11 @@ struct CameraDetailView: View {
             }
         }
         .navigationTitle(viewModel.camera.name)
+        .onAppear {
+            viewModel.onAppear()
+        }
+        .onDisappear {
+            viewModel.onDisappear()
+        }
     }
 }

@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import CoreGraphics
+import HomeKit
 
 @MainActor
 final class CameraDetailViewModel: ObservableObject {
@@ -15,12 +16,26 @@ final class CameraDetailViewModel: ObservableObject {
     @Published var analysisResult: [DetectionResult] = []
     @Published var isAnalyzing = false
     @Published var error: String?
+    @Published var cameraProfile: HMCameraProfile?
     
     private let analyzeSnapshotUseCase: AnalyzeSnapshotUseCase
+    private let cameraRepository: CameraRepositoryProtocol
     
-    init(camera: CameraEntity, analyzeSnapshotUseCase: AnalyzeSnapshotUseCase) {
+    init(camera: CameraEntity, analyzeSnapshotUseCase: AnalyzeSnapshotUseCase, cameraRepository: CameraRepositoryProtocol) {
         self.camera = camera
         self.analyzeSnapshotUseCase = analyzeSnapshotUseCase
+        self.cameraRepository = cameraRepository
+    }
+    
+    func onAppear() {
+        Task {
+            self.cameraProfile = await cameraRepository.getCameraProfile(id: camera.id)
+            self.cameraProfile?.streamControl?.startStream()
+        }
+    }
+    
+    func onDisappear() {
+        self.cameraProfile?.streamControl?.stopStream()
     }
     
     func onAnalyzeTapped() {

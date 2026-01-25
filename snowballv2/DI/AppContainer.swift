@@ -46,6 +46,10 @@ final class AppContainer {
     
     @MainActor
     func makeCameraDetailViewModel(camera: CameraEntity) -> CameraDetailViewModel {
-        CameraDetailViewModel(camera: camera, analyzeSnapshotUseCase: analyzeSnapshotUseCase)
+        CameraDetailViewModel(
+            camera: camera,
+            analyzeSnapshotUseCase: analyzeSnapshotUseCase,
+            cameraRepository: cameraRepository
+        )
     }
 }
