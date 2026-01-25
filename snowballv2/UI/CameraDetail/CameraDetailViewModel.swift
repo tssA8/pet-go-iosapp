@@ -39,13 +39,18 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
                 print("CameraDetailViewModel: --- Capability Log ---")
                 print("CameraDetailViewModel: Has streamControl: \(profile.streamControl != nil)")
                 print("CameraDetailViewModel: Has snapshotControl: \(profile.snapshotControl != nil)")
-                // Note: The following properties might depend on SDK version
-                // print("CameraDetailViewModel: StreamControl type: \(String(describing: type(of: profile.streamControl)))")
                 
-                if let streamControl = profile.streamControl {
-                    streamControl.delegate = self
-                    print("CameraDetailViewModel: Starting live stream...")
-                    streamControl.startStream()
+                if let sc = profile.streamControl {
+                    print("CameraDetailViewModel: streamControl type: \(String(describing: type(of: sc)))")
+                    print("CameraDetailViewModel: streamControl state: \(sc.streamState.rawValue)") // 0=idle, 1=starting, 2=active, 3=stopping
+                    
+                    sc.delegate = self
+                    print("CameraDetailViewModel: streamControl delegate set: \(sc.delegate === self)")
+                    print("CameraDetailViewModel: Starting live stream via sc.startStream()...")
+                    sc.startStream()
+                    
+                    // Log state immediately after start
+                    print("CameraDetailViewModel: streamControl state after start: \(sc.streamState.rawValue)")
                 } else {
                     print("CameraDetailViewModel: Camera does not support streaming.")
                 }

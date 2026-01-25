@@ -231,7 +231,12 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
         error: Error?
     ) {
         Task { @MainActor in
-            guard cameraSnapshotControl === self.snapshotControlInFlight else { return }
+            print("HomeKitService[\(self.instanceID)]: ✅ didTake called. error=\(String(describing: error)) snapshot=\(snapshot != nil)")
+
+            guard cameraSnapshotControl === self.snapshotControlInFlight else {
+                print("HomeKitService[\(self.instanceID)]: didTake ignored (not in-flight control).")
+                return
+            }
 
             defer {
                 self.snapshotContinuation = nil
@@ -244,15 +249,38 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
                 return
             }
 
-            guard let snapshot = snapshot else {
-                print("HomeKitService[\(self.instanceID)]: didTake snapshot but snapshot is nil")
+            // Some cameras return nil snapshot but update mostRecentSnapshot
+            let finalSnapshot = snapshot ?? cameraSnapshotControl.mostRecentSnapshot
+
+            guard let s = finalSnapshot else {
+                print("HomeKitService[\(self.instanceID)]: didTake: snapshot nil and mostRecentSnapshot nil")
                 self.snapshotContinuation?.resume(returning: nil)
                 return
             }
 
-            let data = self.extractJPEGData(from: snapshot)
-            print("HomeKitService[\(self.instanceID)]: didTake snapshot completed. Data size: \(data?.count ?? -1)")
+            let data = self.extractJPEGData(from: s)
+            print("HomeKitService[\(self.instanceID)]: didTake: dataSize=\(data?.count ?? -1)")
             self.snapshotContinuation?.resume(returning: data)
+        }
+    }
+
+    nonisolated func cameraSnapshotControlDidUpdateMostRecentSnapshot(_ cameraSnapshotControl: HMCameraSnapshotControl) {
+        Task { @MainActor in
+            print("HomeKitService[\(self.instanceID)]: ✅ mostRecentSnapshot updated")
+
+            guard cameraSnapshotControl === self.snapshotControlInFlight else {
+                print("HomeKitService[\(self.instanceID)]: mostRecentSnapshot ignored (not in-flight control).")
+                return
+            }
+
+            // If we are still waiting for a continuation, resume it with the latest snapshot
+            if let cont = self.snapshotContinuation, let s = cameraSnapshotControl.mostRecentSnapshot {
+                print("HomeKitService[\(self.instanceID)]: Fulfilling via mostRecentSnapshot")
+                let data = self.extractJPEGData(from: s)
+                cont.resume(returning: data)
+                self.snapshotContinuation = nil
+                self.snapshotControlInFlight = nil
+            }
         }
     }
 
