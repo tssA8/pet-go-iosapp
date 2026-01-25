@@ -30,10 +30,12 @@ final class AppContainer {
     lazy var loadRoomsUseCase = LoadRoomsUseCase(repository: roomRepository)
     
     // ViewModel Factories
+    @MainActor
     func makeHomeListViewModel() -> HomeListViewModel {
         HomeListViewModel(loadHomesUseCase: loadHomesUseCase)
     }
     
+    @MainActor
     func makeRoomListViewModel(homeID: UUID) -> RoomListViewModel {
         RoomListViewModel(
             homeID: homeID,
@@ -42,6 +44,7 @@ final class AppContainer {
         )
     }
     
+    @MainActor
     func makeCameraDetailViewModel(camera: CameraEntity) -> CameraDetailViewModel {
         CameraDetailViewModel(camera: camera, analyzeSnapshotUseCase: analyzeSnapshotUseCase)
     }
