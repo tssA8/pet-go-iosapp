@@ -15,37 +15,86 @@ protocol HomeKitServiceProtocol {
     func fetchRooms(homeID: UUID) async throws -> [RoomEntity]
 }
 
-class HomeKitService: NSObject, HomeKitServiceProtocol {
+class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDelegate {
     private let manager = HMHomeManager()
+    private var homesContinuation: CheckedContinuation<[HomeEntity], Error>?
     
-    // We need to wait for HMHomeManager to be ready. 
-    // In a real app, we'd observe the delegate. 
-    // For this simple architecture, we might just access .homes, 
-    // but .homes is empty until the delegate callback updates or auth is granted.
-    // For now, adhering to the user's snippet which was simple.
-    // However, to make it actually work, we might need a continuation or delegate adapter.
-    // The user's snippet: "manager.homes.map..."
-    // We will implement that for now.
-
     override init() {
         super.init()
-        // Trigger init to start loading
-        _ = manager
+        manager.delegate = self
     }
 
     func requestAuthorization() async throws {
-        // HomeKit automatically triggers via Info.plist usage description + access
-        // We can't explicitly request, but accessing manager.homes triggers it if needed?
-        // Actually HMHomeManager doesn't have requestAuthorization(). 
-        // It happens when you init and set delegate.
+        // Trigger init to start loading if not already
     }
 
     func fetchHomes() async throws -> [HomeEntity] {
-        // ... previous implementation ...
+        print("HomeKitService: Fetching homes...")
+        let status = manager.authorizationStatus
+        print("HomeKitService: Auth status: \(status.rawValue)")
+        
+        // Check if we are authorized
+        if status.contains(.authorized) {
+             // If we already have homes, return immediately!
+             // HomeKit data is cached, so often it's available early.
+             if !manager.homes.isEmpty {
+                 print("HomeKitService: Already have homes (\(manager.homes.count)). Returning immediately.")
+                 return mapHomes()
+             } else {
+                 print("HomeKitService: Authorized but homes is empty. This could be real (0 homes) or not loaded.")
+                 // Optimization: if it's authorized but empty, we might want to wait briefly or just wait for delegate.
+                 // Given the log showed "Count: 2" earlier, it means homes ARE there.
+                 // So if we reach here, it might be a timing gap or the persistence is just ready.
+             }
+        }
+        
+        // If explicitly determined but not authorized, return empty
+        if status.contains(.determined) && !status.contains(.authorized) {
+             print("HomeKitService: Auth denied/restricted.")
+             return []
+        }
+        
+        // Wait for delegate update (fallback)
+        print("HomeKitService: Waiting for delegate update...")
+        return try await withCheckedThrowingContinuation { continuation in
+            // If another request is pending, we might override it, but in this MVP single-VM flow it's okay.
+            if self.homesContinuation != nil {
+                print("HomeKitService: Warning - overriding existing continuation.")
+                self.homesContinuation?.resume(throwing: NSError(domain: "HomeKitService", code: -1, userInfo: [NSLocalizedDescriptionKey: "Cancelled by new request"]))
+            }
+            self.homesContinuation = continuation
+        }
+    }
+    
+    private func mapHomes() -> [HomeEntity] {
         return manager.homes.map { home in
             HomeEntity(id: home.uniqueIdentifier, name: home.name)
         }
     }
+    
+    // MARK: - HMHomeManagerDelegate
+    func homeManagerDidUpdateHomes(_ manager: HMHomeManager) {
+        print("HomeKitService: Did update homes. Count: \(manager.homes.count)")
+        if let continuation = homesContinuation {
+            continuation.resume(returning: mapHomes())
+            homesContinuation = nil
+        }
+    }
+    
+    func homeManagerDidUpdateAuthorizationStatus(_ manager: HMHomeManager) {
+        print("HomeKitService: Auth status updated: \(manager.authorizationStatus.rawValue)")
+        // Check if authorized
+        if manager.authorizationStatus.contains(.authorized) {
+            // Wait for homes update
+        } else if manager.authorizationStatus.contains(.determined) {
+             // Determined but not authorized -> Denied
+             if let continuation = homesContinuation {
+                 continuation.resume(returning: [])
+                 homesContinuation = nil
+             }
+        }
+    }
+
     
     func fetchAccessories(homeID: UUID) async throws -> [CameraEntity] {
         // ... previous implementation ...
