@@ -20,6 +20,10 @@ class CameraRepository: CameraRepositoryProtocol {
     }
     
     func getCameraProfile(id: UUID) async -> HMCameraProfile? {
-        return await service.fetchCameraProfile(id: id)
+        await service.fetchCameraProfile(id: id)
+    }
+    
+    func takeSnapshot(id: UUID) async throws -> Data? {
+        try await service.takeSnapshot(cameraID: id)
     }
 }

@@ -11,4 +11,5 @@ import HomeKit
 protocol CameraRepositoryProtocol {
     func loadCameras(for homeID: UUID) async throws -> [CameraEntity]
     func getCameraProfile(id: UUID) async -> HMCameraProfile?
+    func takeSnapshot(id: UUID) async throws -> Data?
 }

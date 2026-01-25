@@ -7,6 +7,7 @@ protocol HomeKitServiceProtocol {
     func fetchAccessories(homeID: UUID) async throws -> [CameraEntity]
     func fetchRooms(homeID: UUID) async throws -> [RoomEntity]
     func fetchCameraProfile(id: UUID) async -> HMCameraProfile?
+    func takeSnapshot(cameraID: UUID) async throws -> Data?
     func debugDumpCameras() 
 }
 
@@ -179,6 +180,39 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
         
         print("HomeKitService[\(instanceID)]: Accessory with ID \(id) NOT found or missing profile after retries.")
         return nil
+    }
+
+    func takeSnapshot(cameraID: UUID) async throws -> Data? {
+        print("HomeKitService[\(instanceID)]: takeSnapshot for camera: \(cameraID)")
+        
+        guard let profile = await fetchCameraProfile(id: cameraID) else {
+            print("HomeKitService[\(instanceID)]: No profile found for snapshot.")
+            return nil
+        }
+        
+        guard let snapshotControl = profile.snapshotControl else {
+            print("HomeKitService[\(instanceID)]: Camera does not support snapshots.")
+            return nil
+        }
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            snapshotControl.takeSnapshot { snapshot, error in
+                if let error = error {
+                    print("HomeKitService[\(instanceID)]: takeSnapshot failed: \(error.localizedDescription)")
+                    continuation.resume(throwing: error)
+                    return
+                }
+                
+                guard let data = snapshot?.imageProperty else {
+                    print("HomeKitService[\(instanceID)]: Snapshot succeeded but image data is nil.")
+                    continuation.resume(returning: nil)
+                    return
+                }
+                
+                print("HomeKitService[\(instanceID)]: Snapshot captured successfully (\(data.count) bytes).")
+                continuation.resume(returning: data)
+            }
+        }
     }
 
     func debugDumpCameras() {

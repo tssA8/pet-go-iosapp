@@ -15,6 +15,8 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     let camera: CameraEntity
     @Published var analysisResult: [DetectionResult] = []
     @Published var isAnalyzing = false
+    @Published var snapshotImage: UIImage?
+    @Published var isLoadingSnapshot = false
     @Published var error: String?
     @Published var cameraProfile: HMCameraProfile?
     
@@ -32,17 +34,7 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
             print("CameraDetailViewModel: Fetching profile for camera \(camera.name) (\(camera.id))")
             self.cameraProfile = await cameraRepository.getCameraProfile(id: camera.id)
             
-            if let profile = self.cameraProfile {
-                print("CameraDetailViewModel: Found profile. Has streamControl? \(profile.streamControl != nil)")
-                if let streamControl = profile.streamControl {
-                    streamControl.delegate = self
-                    print("CameraDetailViewModel: Starting stream...")
-                    streamControl.startStream()
-                } else {
-                    print("CameraDetailViewModel: Error - Stream control is nil.")
-                    self.error = "Camera does not support streaming."
-                }
-            } else {
+            if self.cameraProfile == nil {
                 print("CameraDetailViewModel: Profile not found for ID \(camera.id).")
                 self.error = "Camera profile not found."
             }
@@ -50,34 +42,41 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     }
     
     func onDisappear() {
-        self.cameraProfile?.streamControl?.stopStream()
     }
     
     func onAnalyzeTapped() {
         guard !isAnalyzing else { return }
-        isAnalyzing = true
         
         Task {
-            // In a real scenario, you would capture a snapshot from the camera stream
-            // For now, we'll use a dummy image for analysis
-            guard let image = createDummyImage() else {
-                await MainActor.run {
-                    self.error = "Failed to create dummy image for analysis."
-                    self.isAnalyzing = false
-                }
-                return
+            isAnalyzing = true
+            isLoadingSnapshot = true
+            defer { 
+                isAnalyzing = false
+                isLoadingSnapshot = false
             }
             
             do {
-                let result = try await analyzeSnapshotUseCase.execute(image: image)
+                print("CameraDetailViewModel: Taking snapshot for analysis...")
+                guard let data = try await cameraRepository.takeSnapshot(id: camera.id),
+                      let image = UIImage(data: data) else {
+                    self.error = "Failed to capture snapshot from camera."
+                    return
+                }
+                
+                await MainActor.run {
+                    self.snapshotImage = image
+                }
+                
+                print("CameraDetailViewModel: Analyzing snapshot...")
+                // In a real app, we convert UIImage to CGImage for analyzeSnapshotUseCase
+                let result = try await analyzeSnapshotUseCase.execute(image: image.cgImage)
+                
                 await MainActor.run {
                     self.analysisResult = result
-                    self.isAnalyzing = false
                 }
             } catch {
                 await MainActor.run {
                     self.error = error.localizedDescription
-                    self.isAnalyzing = false
                 }
             }
         }
