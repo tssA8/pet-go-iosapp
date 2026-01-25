@@ -12,6 +12,7 @@ import SwiftUI
 final class HomeListViewModel: ObservableObject {
     @Published var homes: [HomeEntity] = []
     @Published var error: String?
+    private var didLoad = false
 
     private let loadHomesUseCase: LoadHomesUseCase
 
@@ -20,6 +21,12 @@ final class HomeListViewModel: ObservableObject {
     }
 
     func onAppear() {
+        guard !didLoad else {
+            print("HomeListViewModel: Already loaded, skipping.")
+            return
+        }
+        didLoad = true
+
         print("HomeListViewModel: onAppear called.")
         Task {
             do {

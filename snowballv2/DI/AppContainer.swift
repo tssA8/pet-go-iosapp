@@ -7,35 +7,51 @@
 
 import Foundation
 
-final class AppContainer {
+@MainActor
+final class AppContainer: ObservableObject {
     // Services
-    lazy var homeKitService: HomeKitServiceProtocol = HomeKitService()
+    let homeKitService: HomeKitServiceProtocol
     
     // Repositories
-    lazy var homeRepository: HomeRepositoryProtocol = HomeRepository(service: homeKitService)
+    let homeRepository: HomeRepositoryProtocol
+    let cameraRepository: CameraRepositoryProtocol
+    let roomRepository: RoomRepositoryProtocol
     
     // UseCases
-    lazy var loadHomesUseCase = LoadHomesUseCase(repository: homeRepository)
-
-    // AI
-    lazy var aiAnalyzer: AIAnalyzerProtocol = CoreMLAnalyzer()
-    lazy var analyzeSnapshotUseCase = AnalyzeSnapshotUseCase(analyzer: aiAnalyzer)
-
-    // Camera
-    lazy var cameraRepository: CameraRepositoryProtocol = CameraRepository(service: homeKitService)
-    lazy var loadAccessoriesUseCase = LoadAccessoriesUseCase(repository: cameraRepository)
+    let loadHomesUseCase: LoadHomesUseCase
+    let loadAccessoriesUseCase: LoadAccessoriesUseCase
+    let loadRoomsUseCase: LoadRoomsUseCase
     
-    // Room
-    lazy var roomRepository: RoomRepositoryProtocol = RoomRepository(service: homeKitService)
-    lazy var loadRoomsUseCase = LoadRoomsUseCase(repository: roomRepository)
+    // AI
+    let aiAnalyzer: AIAnalyzerProtocol
+    let analyzeSnapshotUseCase: AnalyzeSnapshotUseCase
+
+    init() {
+        let service = HomeKitService()
+        self.homeKitService = service
+        
+        let homeRepo = HomeRepository(service: service)
+        self.homeRepository = homeRepo
+        self.loadHomesUseCase = LoadHomesUseCase(repository: homeRepo)
+        
+        let cameraRepo = CameraRepository(service: service)
+        self.cameraRepository = cameraRepo
+        self.loadAccessoriesUseCase = LoadAccessoriesUseCase(repository: cameraRepo)
+        
+        let roomRepo = RoomRepository(service: service)
+        self.roomRepository = roomRepo
+        self.loadRoomsUseCase = LoadRoomsUseCase(repository: roomRepo)
+        
+        let ai = CoreMLAnalyzer()
+        self.aiAnalyzer = ai
+        self.analyzeSnapshotUseCase = AnalyzeSnapshotUseCase(analyzer: ai)
+    }
     
     // ViewModel Factories
-    @MainActor
     func makeHomeListViewModel() -> HomeListViewModel {
         HomeListViewModel(loadHomesUseCase: loadHomesUseCase)
     }
     
-    @MainActor
     func makeRoomListViewModel(homeID: UUID) -> RoomListViewModel {
         RoomListViewModel(
             homeID: homeID,
@@ -44,7 +60,6 @@ final class AppContainer {
         )
     }
     
-    @MainActor
     func makeCameraDetailViewModel(camera: CameraEntity) -> CameraDetailViewModel {
         CameraDetailViewModel(
             camera: camera,

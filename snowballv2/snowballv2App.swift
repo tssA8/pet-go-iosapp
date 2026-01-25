@@ -9,7 +9,7 @@ import SwiftUI
 
 @main
 struct snowballv2App: App {
-    let container = AppContainer()
+    @StateObject private var container = AppContainer()
 
     var body: some Scene {
         WindowGroup {
