@@ -136,6 +136,11 @@ extension CameraDetailViewModel: HMCameraStreamControlDelegate {
     
     func cameraStreamControl(_ cameraStreamControl: HMCameraStreamControl, didStopStreamWithError error: Error?) {
         print("CameraDetailViewModel: Stream stopped. Error: \(String(describing: error))")
+        
+        if let nsError = error as NSError? {
+            print("CameraDetailViewModel: error domain=\(nsError.domain) code=\(nsError.code) userInfo=\(nsError.userInfo)")
+        }
+
         Task { @MainActor in
             self.cameraStream = nil
             if let error = error {

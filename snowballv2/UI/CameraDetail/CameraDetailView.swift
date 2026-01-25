@@ -21,8 +21,8 @@ struct CameraDetailView: View {
                 if viewModel.isLoadingSnapshot {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                } else if let stream = viewModel.cameraStream {
-                    CameraStreamView(stream: stream)
+                } else if let profile = viewModel.cameraProfile {
+                    CameraStreamView(profile: profile)
                         .frame(height: 240)
                         .cornerRadius(12)
                 } else if let image = viewModel.snapshotImage {
