@@ -899,7 +899,8 @@
 				DEVELOPMENT_ASSET_PATHS = "\"snowballv2/Preview Content\"";
 				DEVELOPMENT_TEAM = N2VV4SD2H7;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = snowballv2/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "需要存取家庭資料";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save video recordings to Photos";
@@ -940,7 +941,8 @@
 				DEVELOPMENT_ASSET_PATHS = "\"snowballv2/Preview Content\"";
 				DEVELOPMENT_TEAM = N2VV4SD2H7;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = snowballv2/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "需要存取家庭資料";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save video recordings to Photos";
