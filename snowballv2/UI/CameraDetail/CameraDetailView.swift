@@ -9,6 +9,8 @@ import SwiftUI
 
 struct CameraDetailView: View {
     @StateObject var viewModel: CameraDetailViewModel
+    @StateObject private var recorder = ScryptedRecorder()
+    @Environment(\.scenePhase) var scenePhase
     
     var body: some View {
         VStack(spacing: 20) {
@@ -36,15 +38,8 @@ struct CameraDetailView: View {
                                 .clipShape(Capsule())
                             Spacer()
                             
-                            // Record Button
-                            Button(action: {
-                                viewModel.toggleRecording()
-                            }) {
-                                Image(systemName: viewModel.isRecording ? "stop.circle.fill" : "record.circle")
-                                    .font(.system(size: 40))
-                                    .foregroundColor(.red)
-                                    .background(Color.white.clipShape(Circle()))
-                            }
+                            // Record Button (ffmpeg-kit)
+                            recordButton
                         }
                         Spacer()
                     }
@@ -66,6 +61,9 @@ struct CameraDetailView: View {
                                 .foregroundColor(.white)
                                 .clipShape(Capsule())
                             Spacer()
+                            
+                            // Record Button (ffmpeg-kit)
+                            recordButton
                         }
                         Spacer()
                     }
@@ -158,6 +156,81 @@ struct CameraDetailView: View {
             set: { _ in viewModel.error = nil }
         )) { item in
             Alert(title: Text("Error"), message: Text(item.message), dismissButton: .default(Text("OK")))
+        }
+        .onChange(of: scenePhase) { newPhase in
+            switch newPhase {
+            case .active:
+                print("CameraDetailView: App active, restarting stream")
+                viewModel.onAppear()
+            case .background:
+                print("CameraDetailView: App background, stopping stream")
+                viewModel.onDisappear()
+            case .inactive:
+                break
+            @unknown default:
+                break
+            }
+        }
+    }
+    
+    // MARK: - Record Button (ffmpeg-kit)
+    
+    private var recordButton: some View {
+        Button(action: {
+            if isRecordingActive {
+                Task { await recorder.stopRecording() }
+            } else {
+                recorder.startRecording()
+            }
+        }) {
+            ZStack {
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 44, height: 44)
+                
+                Image(systemName: isRecordingActive ? "stop.circle.fill" : "record.circle")
+                    .font(.system(size: 40))
+                    .foregroundColor(.red)
+            }
+        }
+        .overlay(recordingStatusOverlay)
+    }
+    
+    private var isRecordingActive: Bool {
+        if case .recording = recorder.state { return true }
+        if case .stopping = recorder.state { return true }
+        return false
+    }
+    
+    @ViewBuilder
+    private var recordingStatusOverlay: some View {
+        switch recorder.state {
+        case .recording:
+            Text("REC")
+                .font(.caption2.bold())
+                .foregroundColor(.white)
+                .padding(4)
+                .background(Color.red)
+                .cornerRadius(4)
+                .offset(y: 28)
+        case .stopping:
+            ProgressView()
+                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                .scaleEffect(0.6)
+                .offset(y: 28)
+        case .failed(let msg):
+            Text("!")
+                .font(.caption.bold())
+                .foregroundColor(.white)
+                .padding(6)
+                .background(Color.orange)
+                .clipShape(Circle())
+                .offset(y: 28)
+                .onAppear {
+                    viewModel.error = msg
+                }
+        case .idle:
+            EmptyView()
         }
     }
 }

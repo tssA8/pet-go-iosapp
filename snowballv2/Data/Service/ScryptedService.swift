@@ -66,8 +66,10 @@ final class ScryptedService: ScryptedServiceProtocol {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 60
-        self.session = URLSession(configuration: config)
+        // Use a delegate to handle self-signed certificates
+        self.session = URLSession(configuration: config, delegate: UnsafeSSLDelegate(), delegateQueue: nil)
     }
+
     
     func configure(baseURL: String, token: String?) {
         // Remove trailing slash if present
@@ -91,10 +93,19 @@ final class ScryptedService: ScryptedServiceProtocol {
         addAuthHeaders(to: &request)
         
         do {
+            print("ScryptedService: Fetching cameras from \(url)...")
             let (data, response) = try await session.data(for: request)
+            print("ScryptedService: Got response! Data size: \(data.count) bytes")
             
-            guard let httpResponse = response as? HTTPURLResponse,
-                  (200...299).contains(httpResponse.statusCode) else {
+            guard let httpResponse = response as? HTTPURLResponse else {
+                print("ScryptedService: Response is not HTTP!")
+                throw ScryptedError.invalidResponse
+            }
+            
+            print("ScryptedService: HTTP status: \(httpResponse.statusCode)")
+            
+            guard (200...299).contains(httpResponse.statusCode) else {
+                print("ScryptedService: Bad status code: \(httpResponse.statusCode)")
                 throw ScryptedError.invalidResponse
             }
             
@@ -194,5 +205,18 @@ final class ScryptedService: ScryptedServiceProtocol {
         if let token = token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
+    }
+}
+
+// Helper for self-signed certs
+class UnsafeSSLDelegate: NSObject, URLSessionDelegate {
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
+            if let trust = challenge.protectionSpace.serverTrust {
+                completionHandler(.useCredential, URLCredential(trust: trust))
+                return
+            }
+        }
+        completionHandler(.performDefaultHandling, nil)
     }
 }

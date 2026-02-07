@@ -1,0 +1,21 @@
+PODS:
+  - ffmpeg-kit-ios-full (6.0)
+
+DEPENDENCIES:
+  - ffmpeg-kit-ios-full (from `https://github.com/luthviar/ffmpeg-kit-ios-full.git`)
+
+EXTERNAL SOURCES:
+  ffmpeg-kit-ios-full:
+    :git: https://github.com/luthviar/ffmpeg-kit-ios-full.git
+
+CHECKOUT OPTIONS:
+  ffmpeg-kit-ios-full:
+    :commit: 92a964e3a1623c81071f917e77c9ec6efbcda229
+    :git: https://github.com/luthviar/ffmpeg-kit-ios-full.git
+
+SPEC CHECKSUMS:
+  ffmpeg-kit-ios-full: 2da77324b0e9fb007195ab6661f64be4cf31dc12
+
+PODFILE CHECKSUM: 0b5c14f11e246c63567a947665ece05bdafa7c4b
+
+COCOAPODS: 1.16.2

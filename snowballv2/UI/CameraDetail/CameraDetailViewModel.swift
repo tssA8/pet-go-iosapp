@@ -32,6 +32,7 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     @Published var scryptedStreamURL: URL?
     @Published var player: AVPlayer? // To hold the AVPlayer from ScryptedStreamView
     @Published var isRecording = false
+    private var recordingStartTime: Date?
     
     private let analyzeSnapshotUseCase: AnalyzeSnapshotUseCase
     private let cameraRepository: CameraRepositoryProtocol
@@ -201,42 +202,120 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
         }
     }
     
+    // Background player for recording (Hybrid mode)
+    private var recordingPlayer: AVPlayer?
+    private var recordingPlayerItemObserver: NSKeyValueObservation?
+
     func toggleRecording() {
         Task { @MainActor in
             if isRecording {
                 // Stop Recording
+                print("CameraDetailViewModel: Stopping recording...")
+                
+                // Check minimum duration (2 seconds)
+                if let startTime = recordingStartTime {
+                    let duration = Date().timeIntervalSince(startTime)
+                    if duration < 2.0 {
+                        print("CameraDetailViewModel: Too short! Waiting for minimum duration...")
+                        try? await Task.sleep(nanoseconds: UInt64((2.0 - duration) * 1_000_000_000))
+                    }
+                }
+                
                 do {
                     let tempURL = try await videoRecorderService.stopRecording()
+                    print("CameraDetailViewModel: Recording stopped. Saving to photos...")
                     try await photoLibraryService.saveVideo(at: tempURL)
                     
-                    self.error = "Saved to Photos"
+                    self.error = "影片已儲存至相簿"
                     self.isRecording = false
                     
                     // Cleanup temp file
                     try? FileManager.default.removeItem(at: tempURL)
+                    
+                    // Cleanup background player
+                    self.recordingPlayer?.pause()
+                    self.recordingPlayer = nil
+                    
                 } catch {
-                    self.error = "Recording failed: \(error.localizedDescription)"
+                    print("CameraDetailViewModel: Recording failed: \(error)")
+                    self.error = "錄影失敗: \(error.localizedDescription)"
                     self.isRecording = false
+                    self.recordingPlayer = nil
                 }
             } else {
                 // Start Recording
-                guard let player = player else {
-                    self.error = "No video stream available to record."
+                // Guard against multiple rapid presses
+                guard !isRecording else { return }
+                
+                print("CameraDetailViewModel: Starting recording process...")
+                
+                // 1. Determine Scrypted ID
+                var targetScryptedId = camera.scryptedId
+                
+                if targetScryptedId == nil {
+                    // Start Hardcoded Match for Debugging
+                    if camera.name.contains("雪球") {
+                        print("CameraDetailViewModel: Auto-matching '雪球' camera to Scrypted ID 41")
+                        targetScryptedId = "41"
+                    } else {
+                        print("CameraDetailViewModel: No Scrypted ID and name does not match hardcoded rules.")
+                        // Fallback to discovery (which might fail)
+                        // ... existing discovery logic if needed, but for now we rely on hardcode for this camera
+                    }
+                }
+                
+                /* 
+                // Previous discovery logic (Disabled due to API 404)
+                if targetScryptedId == nil { ... }
+                */
+                
+                guard let scryptedId = targetScryptedId else {
+                    self.error = "無法錄影：找不到對應的 Scrypted 相機 (ID: 41)"
                     return
                 }
                 
-                // Only allow recording for Scrypted (AVPlayer)
-                guard camera.source == .scrypted else {
-                    self.error = "Recording is only supported for Scrypted cameras."
-                    return
-                }
-                
+                // 2. Get Stream URL
                 do {
-                    try videoRecorderService.startRecording(player: player)
+                    let streamURL = try await cameraRepository.getScryptedStreamURL(scryptedId: scryptedId)
+                    print("CameraDetailViewModel: Got recording stream URL: \(streamURL)")
+                    
+                    // 3. Create Background Player
+                    let playerItem = AVPlayerItem(url: streamURL)
+                    let newPlayer = AVPlayer(playerItem: playerItem)
+                    newPlayer.isMuted = true
+                    
+                    // Start playing first
+                    newPlayer.play()
+                    self.recordingPlayer = newPlayer
+                    
+                    // 4. Wait for player to be ready (up to 3 seconds)
+                    print("CameraDetailViewModel: Waiting for stream to load...")
+                    for _ in 0..<30 {
+                        try await Task.sleep(nanoseconds: 100_000_000) // 0.1s
+                        if playerItem.status == .readyToPlay {
+                            print("CameraDetailViewModel: Stream ready!")
+                            break
+                        }
+                        if playerItem.status == .failed {
+                            throw playerItem.error ?? NSError(domain: "Playback", code: -1)
+                        }
+                    }
+                    
+                    guard playerItem.status == .readyToPlay else {
+                        throw NSError(domain: "Playback", code: -2, userInfo: [NSLocalizedDescriptionKey: "串流載入超時"])
+                    }
+                    
+                    // 5. Now start recording
+                    try videoRecorderService.startRecording(player: newPlayer)
+                    
                     self.isRecording = true
-                    self.error = nil // Clear previous errors
+                    self.recordingStartTime = Date()
+                    self.error = nil
+                    print("CameraDetailViewModel: Recording started!")
+                    
                 } catch {
-                    self.error = "Failed to start recording: \(error.localizedDescription)"
+                    print("CameraDetailViewModel: Start recording error: \(error)")
+                    self.error = "無法開始錄影: \(error.localizedDescription)"
                 }
             }
         }

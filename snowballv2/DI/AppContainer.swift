@@ -32,7 +32,7 @@ final class AppContainer: ObservableObject {
         
         let scrypted = ScryptedService()
         // ⚠️ IMPORTANT: Update these values with your Scrypted server settings
-        scrypted.configure(baseURL: "http://localhost:10443", token: nil)
+        scrypted.configure(baseURL: "http://192.168.1.110:11080", token: nil)
         self.scryptedService = scrypted
         
         self.photoLibraryService = PhotoLibraryService()

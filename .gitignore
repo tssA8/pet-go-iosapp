@@ -1,0 +1,18 @@
+# CocoaPods
+Pods/
+
+# Xcode
+*.xccheckout
+*.moved-aside
+*.xcuserstate
+*.xcuserstatedata
+*.host_force_xcodebuild_Shim
+*.hmap
+*.ipa
+*.pkg
+
+# Swift Package Manager
+.build/
+
+# OS X
+.DS_Store

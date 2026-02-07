@@ -19,6 +19,8 @@
 		39571366E443DA75734229EF /* RoomListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9342F84528784CF996CE81EF /* RoomListView.swift */; };
 		42161276C761FEA05368ADF2 /* HomeEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7FD234B6C3EDA9D4DE510E4 /* HomeEntity.swift */; };
 		4C0E9828BFE7D55B331B9A19 /* CameraStreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC600AF63A10C608CC2E3DEF /* CameraStreamView.swift */; };
+		54D7E25FF0945199FB700D9A /* Pods_snowballv2.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 14DED99DBF1701B99008906D /* Pods_snowballv2.framework */; };
+		5C637B02E846B7536A037719 /* ScryptedRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 351CC395CEB75BED0140E224 /* ScryptedRecorder.swift */; };
 		6202B92C2CD5FCBF37636087 /* CameraRepositoryProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 315E49FF3763A9371D9D2440 /* CameraRepositoryProtocol.swift */; };
 		67991F7646DC34408DD368B0 /* LoadAccessoriesUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 988A0E57B061FA1B92002D76 /* LoadAccessoriesUseCase.swift */; };
 		70225F67FAC861EA08A9B1C3 /* HomeKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A940ED5365E492A44C9E2F6C /* HomeKitService.swift */; };
@@ -64,42 +66,28 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		02923FA0B6D72FA0147B0965 /* LoadAccessoriesUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoadAccessoriesUseCase.swift; sourceTree = "<group>"; };
-		029FF071A025FCAD557885F4 /* CameraDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraDetailView.swift; sourceTree = "<group>"; };
-		0956375217650860ADB8DF0F /* HomeEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeEntity.swift; sourceTree = "<group>"; };
-		0DD216109F338750A4107A5A /* RoomRepositoryProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomRepositoryProtocol.swift; sourceTree = "<group>"; };
+		08EB843F73F75928444471A8 /* Pods-snowballv2.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-snowballv2.debug.xcconfig"; path = "Target Support Files/Pods-snowballv2/Pods-snowballv2.debug.xcconfig"; sourceTree = "<group>"; };
 		12A74E38BCDBA9B01996AEAB /* AIAnalyzerProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIAnalyzerProtocol.swift; sourceTree = "<group>"; };
 		14471A7F7903558EBC91FA6E /* CoreMLAnalyzer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreMLAnalyzer.swift; sourceTree = "<group>"; };
+		14DED99DBF1701B99008906D /* Pods_snowballv2.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_snowballv2.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		1E9D18418DC082AAE2A613CB /* AppContainer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
-		1F3277D0FFED445EACE1815F /* CameraDetailViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraDetailViewModel.swift; sourceTree = "<group>"; };
 		236E3DDAE6799FF5FDAEAC6D /* RoomRepositoryProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomRepositoryProtocol.swift; sourceTree = "<group>"; };
-		23CEA798831D8F4A73C4DC37 /* PhotoLibraryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoLibraryService.swift; sourceTree = "<group>"; };
 		2720B79031D923029A37FC90 /* LocalCameraPreview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalCameraPreview.swift; sourceTree = "<group>"; };
 		2D0B51AB3CA919443B84E99D /* RoomListViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomListViewModel.swift; sourceTree = "<group>"; };
 		30F62AD328CD2B872A247D39 /* PhotoLibraryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoLibraryService.swift; sourceTree = "<group>"; };
 		315E49FF3763A9371D9D2440 /* CameraRepositoryProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraRepositoryProtocol.swift; sourceTree = "<group>"; };
-		3185D1E49685B1188E877628 /* RoomEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomEntity.swift; sourceTree = "<group>"; };
-		34F071343510FB0EA61CDD98 /* ScryptedService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScryptedService.swift; sourceTree = "<group>"; };
-		359F3B52AB6542F093363962 /* HomeRepositoryProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeRepositoryProtocol.swift; sourceTree = "<group>"; };
+		351CC395CEB75BED0140E224 /* ScryptedRecorder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScryptedRecorder.swift; sourceTree = "<group>"; };
 		36BDFACDE324D97A4C810C06 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		3B57AAB155FD8DD99BA49E25 /* LocalCameraSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalCameraSession.swift; sourceTree = "<group>"; };
 		3CFC19F4A4CB9BDA242ED0E0 /* HomeListViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeListViewModel.swift; sourceTree = "<group>"; };
-		44A33EA2C1B4E76B3A1D621D /* ICloudStorageService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ICloudStorageService.swift; sourceTree = "<group>"; };
-		4845CA914661231731A278FC /* RoomListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomListView.swift; sourceTree = "<group>"; };
 		4D8F0FB69E7A0A39786DCCEE /* LoadRoomsUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoadRoomsUseCase.swift; sourceTree = "<group>"; };
-		575438609F042CDC53A6CAEF /* HomeListViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeListViewModel.swift; sourceTree = "<group>"; };
 		5E45D06DA3CD98AE2A19C3D9 /* HomeRepositoryProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeRepositoryProtocol.swift; sourceTree = "<group>"; };
-		60155975C108DDAF4371C446 /* HomeRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeRepository.swift; sourceTree = "<group>"; };
 		64A8D78E7D78E493BF934908 /* ScryptedService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScryptedService.swift; sourceTree = "<group>"; };
 		665A7716497258B03A3954B8 /* LoadHomesUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoadHomesUseCase.swift; sourceTree = "<group>"; };
-		74EC90E92BA3E924664A8E5D /* LoadRoomsUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoadRoomsUseCase.swift; sourceTree = "<group>"; };
 		7531B09BC60968AA373647E9 /* CameraDetailViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraDetailViewModel.swift; sourceTree = "<group>"; };
 		779E3E43B7CEBCC267094727 /* VideoRecorderService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VideoRecorderService.swift; sourceTree = "<group>"; };
 		81D40FAD48045FD90B45D200 /* AnalyzeSnapshotUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AnalyzeSnapshotUseCase.swift; sourceTree = "<group>"; };
 		836318ACDB5444AE44F0938B /* LocalCameraSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalCameraSession.swift; sourceTree = "<group>"; };
-		879BAC53A7FC700B0DA859C9 /* CameraRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraRepository.swift; sourceTree = "<group>"; };
 		8B7398ACA1302A43432F0E2D /* HomeRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeRepository.swift; sourceTree = "<group>"; };
-		92B3955A20FD1B6BE9F784CB /* CameraRepositoryProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraRepositoryProtocol.swift; sourceTree = "<group>"; };
 		9342F84528784CF996CE81EF /* RoomListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomListView.swift; sourceTree = "<group>"; };
 		988A0E57B061FA1B92002D76 /* LoadAccessoriesUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoadAccessoriesUseCase.swift; sourceTree = "<group>"; };
 		9F74FE512F25D41000C3CA58 /* snowballv2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = snowballv2.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -135,26 +123,15 @@
 		9F87D3A72F36CEF80047A36C /* LocalCameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCameraPreview.swift; sourceTree = "<group>"; };
 		9F87D3A82F36CEF80047A36C /* ScryptedStreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScryptedStreamView.swift; sourceTree = "<group>"; };
 		9F87D3AE2F36D1E40047A36C /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
-		A7DF38DF6DB9024616675302 /* AnalyzeSnapshotUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AnalyzeSnapshotUseCase.swift; sourceTree = "<group>"; };
 		A940ED5365E492A44C9E2F6C /* HomeKitService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeKitService.swift; sourceTree = "<group>"; };
-		AEBFB61D1C1F2C52EEC4E72D /* RoomListViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomListViewModel.swift; sourceTree = "<group>"; };
-		AF1B31E67FA7AABA2F264DDB /* AppContainer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
 		B7FD234B6C3EDA9D4DE510E4 /* HomeEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeEntity.swift; sourceTree = "<group>"; };
 		C2FD24081579C2DBC0F7CE9F /* ICloudStorageService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ICloudStorageService.swift; sourceTree = "<group>"; };
 		C3ED4EE661D7A20DE3EC69BF /* CameraEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraEntity.swift; sourceTree = "<group>"; };
 		C76FC16E787043DEE484A6E5 /* CameraRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraRepository.swift; sourceTree = "<group>"; };
-		CCD6D5E95327E6C70408DD6F /* CameraEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraEntity.swift; sourceTree = "<group>"; };
+		CA7AA07BE0C4BCCFB4ADDA67 /* Pods-snowballv2.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-snowballv2.release.xcconfig"; path = "Target Support Files/Pods-snowballv2/Pods-snowballv2.release.xcconfig"; sourceTree = "<group>"; };
 		CDD2593F8B5DD5B40E3586AC /* RoomRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomRepository.swift; sourceTree = "<group>"; };
-		CFE183442AECD5B1F104662B /* LoadHomesUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoadHomesUseCase.swift; sourceTree = "<group>"; };
-		D40912B115C1B78DCA32C9E1 /* HomeListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeListView.swift; sourceTree = "<group>"; };
 		D4A5FCF03B62AB74D17FC339 /* RoomEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomEntity.swift; sourceTree = "<group>"; };
 		D938726DA28A4ED9D8BD33A5 /* CameraDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraDetailView.swift; sourceTree = "<group>"; };
-		E07371BA9B291E5036AB90A5 /* ScryptedStreamView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScryptedStreamView.swift; sourceTree = "<group>"; };
-		E38D88562CDF0C959A3C1931 /* CameraStreamView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraStreamView.swift; sourceTree = "<group>"; };
-		E730DABF5F7830D0FDEC6731 /* LocalCameraPreview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalCameraPreview.swift; sourceTree = "<group>"; };
-		EB4AD5E5B724B91F1153E16A /* VideoRecorderService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VideoRecorderService.swift; sourceTree = "<group>"; };
-		EF891EC363FBB94AFF6D1B9A /* RoomRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomRepository.swift; sourceTree = "<group>"; };
-		F1F85EB5EBD7FB60678AF57E /* HomeKitService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeKitService.swift; sourceTree = "<group>"; };
 		F2689D5AF4EE37A7C6A2378F /* snowballv2App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = snowballv2App.swift; sourceTree = "<group>"; };
 		F637F7C68B3FC72359395E53 /* ScryptedStreamView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScryptedStreamView.swift; sourceTree = "<group>"; };
 		FC600AF63A10C608CC2E3DEF /* CameraStreamView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraStreamView.swift; sourceTree = "<group>"; };
@@ -166,6 +143,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				54D7E25FF0945199FB700D9A /* Pods_snowballv2.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -197,8 +175,17 @@
 				907B615E0926385DBF41C972 /* Data */,
 				4332496E33AD69C6C9C53C82 /* Domain */,
 			);
-			name = snowballv2;
 			path = snowballv2;
+			sourceTree = "<group>";
+		};
+		327F3D0D4B261CAE70205A69 /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				08EB843F73F75928444471A8 /* Pods-snowballv2.debug.xcconfig */,
+				CA7AA07BE0C4BCCFB4ADDA67 /* Pods-snowballv2.release.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
 			sourceTree = "<group>";
 		};
 		42223B89C97EBFB039C5D329 /* UseCase */ = {
@@ -209,7 +196,6 @@
 				665A7716497258B03A3954B8 /* LoadHomesUseCase.swift */,
 				988A0E57B061FA1B92002D76 /* LoadAccessoriesUseCase.swift */,
 			);
-			name = UseCase;
 			path = UseCase;
 			sourceTree = "<group>";
 		};
@@ -220,7 +206,6 @@
 				E631B5B9F53E5F7E8AEBD859 /* Entity */,
 				42223B89C97EBFB039C5D329 /* UseCase */,
 			);
-			name = Domain;
 			path = Domain;
 			sourceTree = "<group>";
 		};
@@ -233,7 +218,6 @@
 				D938726DA28A4ED9D8BD33A5 /* CameraDetailView.swift */,
 				F637F7C68B3FC72359395E53 /* ScryptedStreamView.swift */,
 			);
-			name = CameraDetail;
 			path = CameraDetail;
 			sourceTree = "<group>";
 		};
@@ -243,7 +227,6 @@
 				2D0B51AB3CA919443B84E99D /* RoomListViewModel.swift */,
 				9342F84528784CF996CE81EF /* RoomListView.swift */,
 			);
-			name = RoomList;
 			path = RoomList;
 			sourceTree = "<group>";
 		};
@@ -254,7 +237,6 @@
 				8B7398ACA1302A43432F0E2D /* HomeRepository.swift */,
 				C76FC16E787043DEE484A6E5 /* CameraRepository.swift */,
 			);
-			name = Repository;
 			path = Repository;
 			sourceTree = "<group>";
 		};
@@ -267,8 +249,8 @@
 				779E3E43B7CEBCC267094727 /* VideoRecorderService.swift */,
 				836318ACDB5444AE44F0938B /* LocalCameraSession.swift */,
 				30F62AD328CD2B872A247D39 /* PhotoLibraryService.swift */,
+				351CC395CEB75BED0140E224 /* ScryptedRecorder.swift */,
 			);
-			name = Service;
 			path = Service;
 			sourceTree = "<group>";
 		};
@@ -279,7 +261,6 @@
 				CB26FB2164FE1DB1D6E10668 /* HomeList */,
 				6E91E9952ED92054FB25BD5F /* RoomList */,
 			);
-			name = UI;
 			path = UI;
 			sourceTree = "<group>";
 		};
@@ -289,7 +270,6 @@
 				77CAC131A2259888C39F0CF3 /* Repository */,
 				79CCF1C8CDCB28D079C94922 /* Service */,
 			);
-			name = Data;
 			path = Data;
 			sourceTree = "<group>";
 		};
@@ -300,8 +280,15 @@
 				315E49FF3763A9371D9D2440 /* CameraRepositoryProtocol.swift */,
 				236E3DDAE6799FF5FDAEAC6D /* RoomRepositoryProtocol.swift */,
 			);
-			name = Repository;
 			path = Repository;
+			sourceTree = "<group>";
+		};
+		96AA7CE259ECAB50BD976974 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				14DED99DBF1701B99008906D /* Pods_snowballv2.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 		9F74FE482F25D40F00C3CA58 = {
@@ -317,6 +304,8 @@
 				9F74FE6F2F25D41100C3CA58 /* snowballv2UITests */,
 				9F74FE522F25D41000C3CA58 /* Products */,
 				1207FFFA1B6334860351CA5F /* snowballv2 */,
+				327F3D0D4B261CAE70205A69 /* Pods */,
+				96AA7CE259ECAB50BD976974 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -490,7 +479,6 @@
 			children = (
 				1E9D18418DC082AAE2A613CB /* AppContainer.swift */,
 			);
-			name = DI;
 			path = DI;
 			sourceTree = "<group>";
 		};
@@ -498,7 +486,6 @@
 			isa = PBXGroup;
 			children = (
 			);
-			name = Model;
 			path = Model;
 			sourceTree = "<group>";
 		};
@@ -509,7 +496,6 @@
 				12A74E38BCDBA9B01996AEAB /* AIAnalyzerProtocol.swift */,
 				C083553F3BB081F87EDA3513 /* Model */,
 			);
-			name = AI;
 			path = AI;
 			sourceTree = "<group>";
 		};
@@ -519,7 +505,6 @@
 				FF7478F352A3096BB917C6ED /* HomeListView.swift */,
 				3CFC19F4A4CB9BDA242ED0E0 /* HomeListViewModel.swift */,
 			);
-			name = HomeList;
 			path = HomeList;
 			sourceTree = "<group>";
 		};
@@ -530,7 +515,6 @@
 				D4A5FCF03B62AB74D17FC339 /* RoomEntity.swift */,
 				C3ED4EE661D7A20DE3EC69BF /* CameraEntity.swift */,
 			);
-			name = Entity;
 			path = Entity;
 			sourceTree = "<group>";
 		};
@@ -541,9 +525,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9F74FE762F25D41100C3CA58 /* Build configuration list for PBXNativeTarget "snowballv2" */;
 			buildPhases = (
+				E29737EFA073CAB1F2FBC27E /* [CP] Check Pods Manifest.lock */,
 				9F74FE4D2F25D41000C3CA58 /* Sources */,
 				9F74FE4E2F25D41000C3CA58 /* Frameworks */,
 				9F74FE4F2F25D41000C3CA58 /* Resources */,
+				F68A3A7AC53339FD0342252B /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -658,6 +644,48 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		E29737EFA073CAB1F2FBC27E /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-snowballv2-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		F68A3A7AC53339FD0342252B /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-snowballv2/Pods-snowballv2-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-snowballv2/Pods-snowballv2-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-snowballv2/Pods-snowballv2-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		9F74FE4D2F25D41000C3CA58 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -696,6 +724,7 @@
 				10415C88A59016DBBBC3D362 /* AnalyzeSnapshotUseCase.swift in Sources */,
 				DDE738C0B7CF97DCBF243CAE /* LoadHomesUseCase.swift in Sources */,
 				67991F7646DC34408DD368B0 /* LoadAccessoriesUseCase.swift in Sources */,
+				5C637B02E846B7536A037719 /* ScryptedRecorder.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -769,7 +798,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -830,7 +859,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -848,6 +877,7 @@
 		};
 		9F74FE772F25D41100C3CA58 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 08EB843F73F75928444471A8 /* Pods-snowballv2.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -888,6 +918,7 @@
 		};
 		9F74FE782F25D41100C3CA58 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = CA7AA07BE0C4BCCFB4ADDA67 /* Pods-snowballv2.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1052,6 +1083,17 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		9F87D3B02F36FBD50047A36C /* XCRemoteSwiftPackageReference "ffmpeg-kit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/arthenica/ffmpeg-kit";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 	};
 	rootObject = 9F74FE492F25D40F00C3CA58 /* Project object */;
 }
