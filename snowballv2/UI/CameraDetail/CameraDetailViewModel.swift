@@ -32,6 +32,7 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     @Published var scryptedStreamURL: URL?
     @Published var player: AVPlayer? // To hold the AVPlayer from ScryptedStreamView
     @Published var isRecording = false
+    @Published var isBuffering = false // Loading state for RTSP stream
     private var recordingStartTime: Date?
     
     private let analyzeSnapshotUseCase: AnalyzeSnapshotUseCase
@@ -118,6 +119,7 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
         // AVPlayer with ffmpeg-kit or VLCKit would be needed for actual RTSP playback
         // For now, set the URL and let the view handle it
         self.scryptedStreamURL = rtspURL
+        self.isBuffering = true // Show loading indicator immediately
         print("CameraDetailViewModel: ✅ RTSP stream URL set")
     }
     

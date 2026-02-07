@@ -22,9 +22,21 @@ struct CameraDetailView: View {
                 
                 // Priority: Scrypted stream > HomeKit stream > Snapshot > Placeholder
                 if let scryptedURL = viewModel.scryptedStreamURL {
-                    ScryptedStreamView(streamURL: scryptedURL, player: $viewModel.player)
-                        .frame(height: 300)
-                        .cornerRadius(12)
+                    ZStack {
+                        ScryptedStreamView(streamURL: scryptedURL, player: $viewModel.player, isBuffering: $viewModel.isBuffering)
+                            .frame(height: 300)
+                            .cornerRadius(12)
+                        
+                        if viewModel.isBuffering {
+                            ZStack {
+                                Color.black.opacity(0.4)
+                                    .cornerRadius(12)
+                                ProgressView()
+                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                                    .scaleEffect(1.5)
+                            }
+                        }
+                    }
                     
                     // LIVE badge (Scrypted)
                     VStack {

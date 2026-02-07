@@ -13,6 +13,11 @@ import AVFoundation
 struct ScryptedStreamView: UIViewControllerRepresentable {
     let streamURL: URL
     @Binding var player: AVPlayer?
+    @Binding var isBuffering: Bool
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
     
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let controller = AVPlayerViewController()
@@ -27,9 +32,10 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
         // Start playing immediately
         newPlayer.play()
         
-        // Expose player
+        // Expose player and start observing
         DispatchQueue.main.async {
             self.player = newPlayer
+            context.coordinator.startObserving(player: newPlayer)
         }
         
         return controller
@@ -39,6 +45,12 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
         // If URL changed, update the player
         if let currentURL = (uiViewController.player?.currentItem?.asset as? AVURLAsset)?.url,
            currentURL != streamURL {
+            
+            // Stop observing old player
+            if let oldPlayer = uiViewController.player {
+                context.coordinator.stopObserving(player: oldPlayer)
+            }
+            
             let newPlayer = AVPlayer(url: streamURL)
             newPlayer.isMuted = true
             uiViewController.player = newPlayer
@@ -46,13 +58,50 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
             
             DispatchQueue.main.async {
                 self.player = newPlayer
+                context.coordinator.startObserving(player: newPlayer)
             }
         }
     }
     
-    static func dismantleUIViewController(_ uiViewController: AVPlayerViewController, coordinator: ()) {
-        uiViewController.player?.pause()
+    static func dismantleUIViewController(_ uiViewController: AVPlayerViewController, coordinator: Coordinator) {
+        if let player = uiViewController.player {
+            coordinator.stopObserving(player: player)
+            player.pause()
+        }
         uiViewController.player = nil
+    }
+    
+    // MARK: - Coordinator (KVO)
+    
+    class Coordinator: NSObject {
+        var parent: ScryptedStreamView
+        private var timeControlStatusObservation: NSKeyValueObservation?
+        
+        init(_ parent: ScryptedStreamView) {
+            self.parent = parent
+        }
+        
+        func startObserving(player: AVPlayer) {
+            // Initial state
+            updateBufferingState(player: player)
+            
+            timeControlStatusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
+                self?.updateBufferingState(player: player)
+            }
+        }
+        
+        func stopObserving(player: AVPlayer) {
+            timeControlStatusObservation?.invalidate()
+            timeControlStatusObservation = nil
+        }
+        
+        private func updateBufferingState(player: AVPlayer) {
+            DispatchQueue.main.async {
+                // waitingToPlayAtSpecifiedRate = buffering / stalling
+                let isBuffering = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                self.parent.isBuffering = isBuffering
+            }
+        }
     }
 }
 
@@ -132,7 +181,7 @@ class PlayerContainerView: UIView {
 // MARK: - Preview
 
 #Preview {
-    ScryptedStreamView(streamURL: URL(string: "https://example.com/stream.m3u8")!, player: .constant(nil))
+    ScryptedStreamView(streamURL: URL(string: "https://example.com/stream.m3u8")!, player: .constant(nil), isBuffering: .constant(true))
         .frame(height: 300)
         .cornerRadius(12)
 }
