@@ -14,14 +14,9 @@ final class RoomListViewModel: ObservableObject {
     @Published var accessories: [CameraEntity] = []
     @Published var error: String?
     
-    // We will show cameras for selected room, or all cameras?
-    // Plan: List Rooms. When room selected, show cameras in that room.
-    // However, to keep it simple, let's load both and filter.
-    // Or better: load rooms, and when navigating to detail, we pass the room info.
-    // But `LoadAccessoriesUseCase` fetches per Home, not per Room directly (Data layer filtering).
-    
     private let loadRoomsUseCase: LoadRoomsUseCase
     private let loadAccessoriesUseCase: LoadAccessoriesUseCase
+    private let nvrClient = NVRClient()
     let homeID: UUID
 
     init(homeID: UUID, loadRoomsUseCase: LoadRoomsUseCase, loadAccessoriesUseCase: LoadAccessoriesUseCase) {
@@ -35,25 +30,36 @@ final class RoomListViewModel: ObservableObject {
             do {
                 // Load Rooms
                 rooms = try await loadRoomsUseCase.execute(homeID: homeID)
-                // Load All Cameras (in a real app we might optimize this)
+                
+                // Load HomeKit Cameras
                 var allCameras = try await loadAccessoriesUseCase.execute(homeID: homeID)
                 
-                // --- 手動新增 NVR 攝影機 (HLS) ---
-                // 找到雪球探測器v2 所在的 room，把新攝影機加在同一個 room
+                // --- 載入 NVR 攝影機 (自動 LAN/Tailscale 切換) ---
                 let snowballRoom = allCameras.first { $0.name.contains("雪球探測器") }?.roomID
                 
-                // 使用 NVR 的 HLS 串流 URL (AVPlayer 原生支援)
-                let nvrCamera = CameraEntity.rtspCamera(
-                    name: "雪球探測器v1",
-                    url: "http://192.168.1.200:8888/brio/index.m3u8",  // HLS stream from NVR (LAN)
-                    roomID: snowballRoom
-                )
-                
-                // 插入在雪球探測器v2 之後
-                if let idx = allCameras.firstIndex(where: { $0.name.contains("雪球探測器v2") }) {
-                    allCameras.insert(nvrCamera, at: idx + 1)
-                } else {
-                    allCameras.append(nvrCamera)
+                do {
+                    let nvrCameras = try await nvrClient.fetchCameras()
+                    print("RoomListViewModel: Got \(nvrCameras.count) NVR cameras")
+                    
+                    // 轉換 NVR DTO 為 CameraEntity
+                    for nvrCam in nvrCameras {
+                        let camera = CameraEntity.rtspCamera(
+                            name: nvrCam.name,
+                            url: nvrCam.live.url,  // API 回傳的 URL (已經是正確的 host)
+                            roomID: snowballRoom
+                        )
+                        
+                        // 插入在雪球探測器v2 之後
+                        if let idx = allCameras.firstIndex(where: { $0.name.contains("雪球探測器v2") }) {
+                            allCameras.insert(camera, at: idx + 1)
+                        } else {
+                            allCameras.append(camera)
+                        }
+                    }
+                } catch {
+                    print("RoomListViewModel: Failed to load NVR cameras: \(error)")
+                    // 不阻止 HomeKit 相機顯示，只記錄錯誤
+                    self.error = "無法載入 NVR 攝影機: \(error.localizedDescription)"
                 }
                 
                 self.accessories = allCameras
