@@ -11,6 +11,7 @@ import Foundation
 enum CameraSource: Equatable {
     case homeKit
     case scrypted
+    case rtsp(url: String)  // Direct RTSP stream URL
 }
 
 struct CameraEntity: Identifiable, Equatable {
@@ -37,5 +38,15 @@ struct CameraEntity: Identifiable, Equatable {
         self.scryptedId = scryptedId
         self.source = source
     }
+    
+    /// Convenience initializer for RTSP-only cameras
+    static func rtspCamera(name: String, url: String, roomID: UUID? = nil) -> CameraEntity {
+        CameraEntity(
+            id: UUID(),
+            name: name,
+            roomID: roomID,
+            scryptedId: nil,
+            source: .rtsp(url: url)
+        )
+    }
 }
-

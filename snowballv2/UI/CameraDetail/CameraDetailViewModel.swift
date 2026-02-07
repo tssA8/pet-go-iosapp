@@ -58,6 +58,8 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
                 await startHomeKitStream()
             case .scrypted:
                 await startScryptedStream()
+            case .rtsp(let url):
+                await startRTSPStream(url: url)
             }
         }
     }
@@ -101,6 +103,22 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
             print("CameraDetailViewModel: Failed to get Scrypted stream: \(error)")
             self.error = error.localizedDescription
         }
+    }
+    
+    private func startRTSPStream(url: String) async {
+        print("CameraDetailViewModel: Starting RTSP stream for \(camera.name)")
+        print("CameraDetailViewModel: RTSP URL: \(url)")
+        
+        guard let rtspURL = URL(string: url) else {
+            self.error = "無效的 RTSP URL: \(url)"
+            return
+        }
+        
+        // For RTSP, we use the same scryptedStreamURL property to display in ScryptedStreamView
+        // AVPlayer with ffmpeg-kit or VLCKit would be needed for actual RTSP playback
+        // For now, set the URL and let the view handle it
+        self.scryptedStreamURL = rtspURL
+        print("CameraDetailViewModel: ✅ RTSP stream URL set")
     }
     
     func onDisappear() {
@@ -155,6 +173,13 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
                         return
                     }
                     data = try await cameraRepository.takeScryptedSnapshot(scryptedId: scryptedId)
+                    
+                case .rtsp:
+                    // RTSP/HLS cameras don't support snapshot yet
+                    self.error = "此攝影機不支援快照功能"
+                    self.isLoadingSnapshot = false
+                    self.isAnalyzing = false
+                    return
                 }
                 
                 guard let snapshotData = data, let image = UIImage(data: snapshotData) else {
