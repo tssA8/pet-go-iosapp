@@ -9,12 +9,13 @@ import SwiftUI
 import HomeKit
 
 struct CameraStreamView: UIViewRepresentable {
-    var source: HMCameraSource?
+    let source: HMCameraSource
 
     func makeUIView(context: Context) -> HMCameraView {
-        let v = HMCameraView()
-        v.cameraSource = source
-        return v
+        let view = HMCameraView()
+        view.backgroundColor = .black
+        view.cameraSource = source
+        return view
     }
 
     func updateUIView(_ uiView: HMCameraView, context: Context) {

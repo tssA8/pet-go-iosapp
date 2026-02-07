@@ -7,10 +7,35 @@
 
 import Foundation
 
-struct CameraEntity: Identifiable {
+/// Represents the source of a camera stream
+enum CameraSource: Equatable {
+    case homeKit
+    case scrypted
+}
+
+struct CameraEntity: Identifiable, Equatable {
     let id: UUID
     let name: String
     let roomID: UUID?
-    // Access to underlying HomeKit accessory/profile might be needed in Data layer, 
-    // but in Domain we keep it pure.
+    let scryptedId: String?      // Scrypted device ID (nil for HomeKit-only cameras)
+    let source: CameraSource     // Where to get the stream from
+    
+    /// Convenience initializer for HomeKit cameras (backwards compatible)
+    init(id: UUID, name: String, roomID: UUID?) {
+        self.id = id
+        self.name = name
+        self.roomID = roomID
+        self.scryptedId = nil
+        self.source = .homeKit
+    }
+    
+    /// Full initializer for Scrypted or mixed sources
+    init(id: UUID, name: String, roomID: UUID?, scryptedId: String?, source: CameraSource) {
+        self.id = id
+        self.name = name
+        self.roomID = roomID
+        self.scryptedId = scryptedId
+        self.source = source
+    }
 }
+

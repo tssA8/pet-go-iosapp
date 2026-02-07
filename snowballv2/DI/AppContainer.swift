@@ -11,60 +11,69 @@ import Foundation
 final class AppContainer: ObservableObject {
     // Services
     let homeKitService: HomeKitServiceProtocol
+    let scryptedService: ScryptedServiceProtocol
+    let photoLibraryService: PhotoLibraryServiceProtocol
     
     // Repositories
-    let homeRepository: HomeRepositoryProtocol
     let cameraRepository: CameraRepositoryProtocol
     let roomRepository: RoomRepositoryProtocol
+    let homeRepository: HomeRepositoryProtocol
     
-    // UseCases
+    // Use Cases
+    let analyzeSnapshotUseCase: AnalyzeSnapshotUseCase
+    let loadRoomsUseCase: LoadRoomsUseCase
     let loadHomesUseCase: LoadHomesUseCase
     let loadAccessoriesUseCase: LoadAccessoriesUseCase
-    let loadRoomsUseCase: LoadRoomsUseCase
-    
-    // AI
-    let aiAnalyzer: AIAnalyzerProtocol
-    let analyzeSnapshotUseCase: AnalyzeSnapshotUseCase
 
     init() {
-        let service = HomeKitService()
-        self.homeKitService = service
+        // 1. Services
+        let homeKit = HomeKitService()
+        self.homeKitService = homeKit
         
-        let homeRepo = HomeRepository(service: service)
-        self.homeRepository = homeRepo
-        self.loadHomesUseCase = LoadHomesUseCase(repository: homeRepo)
+        let scrypted = ScryptedService()
+        // ⚠️ IMPORTANT: Update these values with your Scrypted server settings
+        scrypted.configure(baseURL: "http://localhost:10443", token: nil)
+        self.scryptedService = scrypted
         
-        let cameraRepo = CameraRepository(service: service)
-        self.cameraRepository = cameraRepo
-        self.loadAccessoriesUseCase = LoadAccessoriesUseCase(repository: cameraRepo)
+        self.photoLibraryService = PhotoLibraryService()
         
-        let roomRepo = RoomRepository(service: service)
-        self.roomRepository = roomRepo
-        self.loadRoomsUseCase = LoadRoomsUseCase(repository: roomRepo)
+        // 2. Repositories
+        // CameraRepository needs both services
+        self.cameraRepository = CameraRepository(homeKitService: homeKit, scryptedService: scrypted)
         
-        let ai = CoreMLAnalyzer()
-        self.aiAnalyzer = ai
-        self.analyzeSnapshotUseCase = AnalyzeSnapshotUseCase(analyzer: ai)
+        // RoomRepository needs HomeKit
+        self.roomRepository = RoomRepository(service: homeKit)
+        
+        // HomeRepository needs HomeKit
+        self.homeRepository = HomeRepository(service: homeKit)
+        
+        // 3. AI & Use Cases
+        let analyzer = CoreMLAnalyzer()
+        self.analyzeSnapshotUseCase = AnalyzeSnapshotUseCase(analyzer: analyzer)
+        
+        self.loadRoomsUseCase = LoadRoomsUseCase(repository: self.roomRepository)
+        self.loadHomesUseCase = LoadHomesUseCase(repository: self.homeRepository)
+        self.loadAccessoriesUseCase = LoadAccessoriesUseCase(repository: self.cameraRepository)
     }
     
-    // ViewModel Factories
+    // MARK: - Factory Methods
+    
     func makeHomeListViewModel() -> HomeListViewModel {
         HomeListViewModel(loadHomesUseCase: loadHomesUseCase)
     }
     
-    func makeRoomListViewModel(homeID: UUID) -> RoomListViewModel {
-        RoomListViewModel(
-            homeID: homeID,
-            loadRoomsUseCase: loadRoomsUseCase,
-            loadAccessoriesUseCase: loadAccessoriesUseCase
-        )
+    func makeRoomListViewModel(home: HomeEntity) -> RoomListViewModel {
+        RoomListViewModel(homeID: home.id, loadRoomsUseCase: loadRoomsUseCase, loadAccessoriesUseCase: loadAccessoriesUseCase)
     }
-    
+
     func makeCameraDetailViewModel(camera: CameraEntity) -> CameraDetailViewModel {
         CameraDetailViewModel(
             camera: camera,
             analyzeSnapshotUseCase: analyzeSnapshotUseCase,
-            cameraRepository: cameraRepository
+            cameraRepository: cameraRepository,
+            videoRecorderService: VideoRecorderService(),
+            photoLibraryService: photoLibraryService
         )
     }
 }
+

@@ -33,9 +33,8 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
 
     private var homesContinuation: CheckedContinuation<[HomeEntity], Error>?
     private var authContinuation: CheckedContinuation<Void, Error>?
-    
     private var snapshotContinuation: CheckedContinuation<Data?, Error>?
-    private var snapshotControlInFlight: HMCameraSnapshotControl?
+    private weak var inflightSnapshotControl: HMCameraSnapshotControl?
 
     override init() {
         super.init()
@@ -49,24 +48,18 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
         let status = manager.authorizationStatus
         print("HomeKitService[\(instanceID)]: requestAuthorization status: \(status.rawValue)")
 
-        // 已授權就直接回
         if status.contains(.authorized) { return }
 
-        // 已決定且不是 authorized => 拒絕/限制
         if status.contains(.determined) && !status.contains(.authorized) {
             throw HomeKitAuthError.deniedOrRestricted
         }
 
-        // 等待 delegate 回來（status 變更）
         try await withTimeout(seconds: 10) {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 if self.authContinuation != nil {
                     self.authContinuation?.resume(throwing: CancellationError())
                 }
                 self.authContinuation = continuation
-
-                // ⚠️ 這行很重要：觸發 HomeKit manager 初始化流程，
-                // 實務上只要 access manager.homes 就會促使系統跑授權 / 載入。
                 _ = self.manager.homes
             }
         }
@@ -92,22 +85,16 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
         }
 
         if !manager.homes.isEmpty {
-            print("HomeKitService: Already have homes (\(manager.homes.count)). Returning immediately.")
-            let homes = mapHomes()
-            debugDumpCameras()
-            return homes
+            return mapHomes()
         }
 
-        print("HomeKitService: Waiting for homes update...")
         return try await withTimeout(seconds: 10) {
-            let result = try await withCheckedThrowingContinuation { continuation in
+            return try await withCheckedThrowingContinuation { continuation in
                 if self.homesContinuation != nil {
                     self.homesContinuation?.resume(throwing: CancellationError())
                 }
                 self.homesContinuation = continuation
             }
-            self.debugDumpCameras()
-            return result
         }
     }
 
@@ -130,16 +117,12 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
     nonisolated func homeManagerDidUpdateAuthorizationStatus(_ manager: HMHomeManager) {
         Task { @MainActor in
             let status = manager.authorizationStatus
-            print("HomeKitService[\(instanceID)]: Auth status updated: \(status.rawValue)")
-
             if status.contains(.authorized) {
                 authContinuation?.resume()
                 authContinuation = nil
             } else if status.contains(.determined) && !status.contains(.authorized) {
                 authContinuation?.resume(throwing: HomeKitAuthError.deniedOrRestricted)
                 authContinuation = nil
-
-                // 若有人正在等 homes，也一起放掉避免卡住
                 homesContinuation?.resume(returning: [])
                 homesContinuation = nil
             }
@@ -150,14 +133,9 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
 
     func fetchAccessories(homeID: UUID) async throws -> [CameraEntity] {
         guard let home = manager.homes.first(where: { $0.uniqueIdentifier == homeID }) else { return [] }
-
         return home.accessories
             .filter { $0.category.categoryType == HMAccessoryCategoryTypeIPCamera }
-            .map { accessory in
-                print("HomeKitService: Found Camera Accessory: \(accessory.name), ID: \(accessory.uniqueIdentifier)")
-                print("HomeKitService: profiles count: \(accessory.cameraProfiles?.count ?? -1)")
-                return CameraEntity(id: accessory.uniqueIdentifier, name: accessory.name, roomID: accessory.room?.uniqueIdentifier)
-            }
+            .map { CameraEntity(id: $0.uniqueIdentifier, name: $0.name, roomID: $0.room?.uniqueIdentifier) }
     }
 
     func fetchRooms(homeID: UUID) async throws -> [RoomEntity] {
@@ -166,134 +144,140 @@ final class HomeKitService: NSObject, HomeKitServiceProtocol, HMHomeManagerDeleg
     }
 
     func fetchCameraProfile(id: UUID) async -> HMCameraProfile? {
-        print("HomeKitService[\(instanceID)]: Looking for camera profile with ID: \(id)")
-        
-        // Try up to 5 times with small delays if accessory found but profile is nil
         for attempt in 1...5 {
             for home in manager.homes {
                 if let accessory = home.accessories.first(where: { $0.uniqueIdentifier == id }) {
-                    print("HomeKitService[\(instanceID)]: Found accessory: \(accessory.name) (Attempt \(attempt))")
                     if let profile = accessory.cameraProfiles?.first {
-                        print("HomeKitService[\(instanceID)]: Found profile successfully.")
                         return profile
-                    } else {
-                        print("HomeKitService[\(instanceID)]: Accessory found but cameraProfiles is empty. Waiting...")
                     }
                 }
             }
             if attempt < 5 {
-                try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s delay
+                try? await Task.sleep(nanoseconds: 500_000_000)
             }
         }
-        
-        print("HomeKitService[\(instanceID)]: Accessory with ID \(id) NOT found or missing profile after retries.")
         return nil
+    }
+
+    // MARK: - Snapshot (delegate + continuation)
+
+    private var snapshotInFlight: SnapshotInFlight?
+
+    private struct SnapshotInFlight {
+        let cameraID: UUID
+        weak var control: HMCameraSnapshotControl?
+        let continuation: CheckedContinuation<HMCameraSnapshot?, Error>
+        let startedAt: Date
+        var isFinished: Bool = false
     }
 
     func takeSnapshot(cameraID: UUID) async throws -> Data? {
         print("HomeKitService[\(instanceID)]: takeSnapshot for camera: \(cameraID)")
 
-        guard let profile = await fetchCameraProfile(id: cameraID) else {
-            print("HomeKitService[\(instanceID)]: No profile found for snapshot.")
-            return nil
-        }
-        guard let control = profile.snapshotControl else {
-            print("HomeKitService[\(instanceID)]: Camera does not support snapshots.")
+        guard let profile = await fetchCameraProfile(id: cameraID),
+              let snapshotControl = profile.snapshotControl else {
+            print("HomeKitService[\(instanceID)]: No profile or snapshotControl found.")
             return nil
         }
 
-        // Use timeout to prevent hanging
-        return try await withTimeout(seconds: 10) {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data?, Error>) in
+        // 1) Cancel previous inflight if any
+        if let inflight = snapshotInFlight, !inflight.isFinished {
+            print("HomeKitService[\(instanceID)]: Cancelling previous snapshot in-flight")
+            snapshotInFlight?.isFinished = true
+            inflight.continuation.resume(throwing: CancellationError())
+            snapshotInFlight = nil
+        }
 
-                // If a previous snapshot is still inflight, cancel it
-                if self.snapshotContinuation != nil {
-                    self.snapshotContinuation?.resume(throwing: CancellationError())
-                }
+        // 2) Set delegate
+        snapshotControl.delegate = self
 
-                self.snapshotContinuation = continuation
-                self.snapshotControlInFlight = control
-
-                // Set delegate (ensure this HomeKitService instance stays alive)
-                control.delegate = self
+        // 3) Use timeout to prevent hanging
+        let snapshot: HMCameraSnapshot? = try await withTimeout(seconds: 10) {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<HMCameraSnapshot?, Error>) in
+                self.snapshotInFlight = SnapshotInFlight(
+                    cameraID: cameraID,
+                    control: snapshotControl,
+                    continuation: continuation,
+                    startedAt: Date(),
+                    isFinished: false
+                )
 
                 print("HomeKitService[\(self.instanceID)]: calling snapshotControl.takeSnapshot()")
-                control.takeSnapshot()
+                snapshotControl.takeSnapshot()
             }
         }
+
+        // 4) Extract data
+        guard let snapshot = snapshot else { return nil }
+        let data = extractJPEGData(from: snapshot)
+        print("HomeKitService[\(instanceID)]: takeSnapshot success. data size: \(data?.count ?? -1)")
+        return data
     }
 
     // MARK: - HMCameraSnapshotControlDelegate
 
-    nonisolated func cameraSnapshotControl(
-        _ cameraSnapshotControl: HMCameraSnapshotControl,
-        didTake snapshot: HMCameraSnapshot?,
-        error: Error?
-    ) {
+    nonisolated func cameraSnapshotControlDidUpdateMostRecentSnapshot(_ cameraSnapshotControl: HMCameraSnapshotControl) {
         Task { @MainActor in
-            print("HomeKitService[\(self.instanceID)]: ✅ didTake called. error=\(String(describing: error)) snapshot=\(snapshot != nil)")
+            guard var inflight = self.snapshotInFlight,
+                  !inflight.isFinished,
+                  inflight.control === cameraSnapshotControl else { return }
 
-            guard cameraSnapshotControl === self.snapshotControlInFlight else {
-                print("HomeKitService[\(self.instanceID)]: didTake ignored (not in-flight control).")
-                return
+            print("HomeKitService[\(instanceID)]: ✅ mostRecentSnapshot updated")
+
+            if let snapshot = cameraSnapshotControl.mostRecentSnapshot {
+                inflight.isFinished = true
+                self.snapshotInFlight?.isFinished = true
+                self.snapshotInFlight = nil
+                inflight.continuation.resume(returning: snapshot)
             }
-
-            defer {
-                self.snapshotContinuation = nil
-                self.snapshotControlInFlight = nil
-            }
-
-            if let error = error {
-                print("HomeKitService[\(self.instanceID)]: didTake snapshot error: \(error.localizedDescription)")
-                self.snapshotContinuation?.resume(throwing: error)
-                return
-            }
-
-            // Some cameras return nil snapshot but update mostRecentSnapshot
-            let finalSnapshot = snapshot ?? cameraSnapshotControl.mostRecentSnapshot
-
-            guard let s = finalSnapshot else {
-                print("HomeKitService[\(self.instanceID)]: didTake: snapshot nil and mostRecentSnapshot nil")
-                self.snapshotContinuation?.resume(returning: nil)
-                return
-            }
-
-            let data = self.extractJPEGData(from: s)
-            print("HomeKitService[\(self.instanceID)]: didTake: dataSize=\(data?.count ?? -1)")
-            self.snapshotContinuation?.resume(returning: data)
         }
     }
 
-    nonisolated func cameraSnapshotControlDidUpdateMostRecentSnapshot(_ cameraSnapshotControl: HMCameraSnapshotControl) {
+    nonisolated func cameraSnapshotControl(_ cameraSnapshotControl: HMCameraSnapshotControl,
+                                           didTake snapshot: HMCameraSnapshot?,
+                                           error: Error?) {
         Task { @MainActor in
-            print("HomeKitService[\(self.instanceID)]: ✅ mostRecentSnapshot updated")
+            guard var inflight = self.snapshotInFlight,
+                  !inflight.isFinished,
+                  inflight.control === cameraSnapshotControl else { return }
 
-            guard cameraSnapshotControl === self.snapshotControlInFlight else {
-                print("HomeKitService[\(self.instanceID)]: mostRecentSnapshot ignored (not in-flight control).")
-                return
-            }
+            print("HomeKitService[\(instanceID)]: ✅ didTake called. error=\(String(describing: error)) snapshot=\(snapshot != nil)")
 
-            // If we are still waiting for a continuation, resume it with the latest snapshot
-            if let cont = self.snapshotContinuation, let s = cameraSnapshotControl.mostRecentSnapshot {
-                print("HomeKitService[\(self.instanceID)]: Fulfilling via mostRecentSnapshot")
-                let data = self.extractJPEGData(from: s)
-                cont.resume(returning: data)
-                self.snapshotContinuation = nil
-                self.snapshotControlInFlight = nil
+            inflight.isFinished = true
+            self.snapshotInFlight?.isFinished = true
+            self.snapshotInFlight = nil
+
+            if let error = error {
+                inflight.continuation.resume(throwing: error)
+            } else {
+                inflight.continuation.resume(returning: snapshot)
             }
         }
     }
 
     private func extractJPEGData(from snapshot: HMCameraSnapshot) -> Data? {
-        // --- SDK Exploration Template ---
-        // Step 1: In Xcode, type 'snapshot.' and see what properties are available.
-        // Step 2: Uncomment the line below that matches your SDK.
+        print("HomeKitService[\(instanceID)]: snapshot type=\(type(of: snapshot))")
         
-        // if let uiImage = snapshot.image { return uiImage.jpegData(compressionQuality: 0.9) }
-        // if let cgImage = snapshot.cgImage { return UIImage(cgImage: cgImage).jpegData(compressionQuality: 0.9) }
-        // return snapshot.jpegData
+        // Debug Mirror dump to see hidden properties
+        let m = Mirror(reflecting: snapshot)
+        print("HomeKitService[\(instanceID)]: Snapshot Mirror children:")
+        for c in m.children {
+            print(" - \(c.label ?? "nil"): \(type(of: c.value))")
+            if let data = c.value as? Data {
+                print("   -> found Data(\(data.count)) bytes via Mirror scan")
+            }
+        }
+
+        // Use KVC to try common keys (HMCameraSnapshot data varies by iOS version)
+        let anySnapshot = snapshot as AnyObject
         
-        print("HomeKitService[\(instanceID)]: ⚠️ snapshot type=\(type(of: snapshot)). Please check available properties in extractJPEGData.")
+        if let data = anySnapshot.value(forKey: "jpegData") as? Data { return data }
+        if let data = anySnapshot.value(forKey: "imageData") as? Data { return data }
+        if let url = anySnapshot.value(forKey: "imageFileURL") as? URL { return try? Data(contentsOf: url) }
+        if let url = anySnapshot.value(forKey: "fileURL") as? URL { return try? Data(contentsOf: url) }
+        if let img = anySnapshot.value(forKey: "image") as? UIImage { return img.jpegData(compressionQuality: 0.9) }
+        
+        print("HomeKitService[\(instanceID)]: ⚠️ No data found via standard KVC keys.")
         return nil
     }
 

@@ -15,7 +15,7 @@ struct HomeListView: View {
         NavigationView {
             List(viewModel.homes) { home in
                 NavigationLink(destination: RoomListView(
-                    viewModel: container.makeRoomListViewModel(homeID: home.id),
+                    viewModel: container.makeRoomListViewModel(home: home),
                     makeCameraDetailViewModel: { camera in
                         container.makeCameraDetailViewModel(camera: camera)
                     }
