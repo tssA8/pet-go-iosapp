@@ -14,6 +14,7 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
     let streamURL: URL
     @Binding var player: AVPlayer?
     @Binding var isBuffering: Bool
+    var isPlaying: Bool = true
     
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -25,12 +26,20 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
         controller.videoGravity = .resizeAspectFill
         controller.view.backgroundColor = .black
         
-        let newPlayer = AVPlayer(url: streamURL)
+        // Create player item with low-latency settings
+        let item = AVPlayerItem(url: streamURL)
+        item.preferredForwardBufferDuration = 2.0  // Only buffer ~2 seconds for low latency
+        item.canUseNetworkResourcesForLiveStreamingWhilePaused = true
+        
+        let newPlayer = AVPlayer(playerItem: item)
+        newPlayer.automaticallyWaitsToMinimizeStalling = false  // Don't wait for buffer to fill
         newPlayer.isMuted = true // Mute by default for live preview
         controller.player = newPlayer
         
-        // Start playing immediately
-        newPlayer.play()
+        // Start playing immediately if allowed
+        if isPlaying {
+            newPlayer.play()
+        }
         
         // Expose player and start observing
         DispatchQueue.main.async {
@@ -42,6 +51,15 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
     }
     
     func updateUIViewController(_ uiViewController: AVPlayerViewController, context: Context) {
+        // Handle Play/Pause based on isPlaying state
+        if isPlaying {
+            if uiViewController.player?.timeControlStatus == .paused {
+                uiViewController.player?.play()
+            }
+        } else {
+            uiViewController.player?.pause()
+        }
+        
         // If URL changed, update the player
         if let currentURL = (uiViewController.player?.currentItem?.asset as? AVURLAsset)?.url,
            currentURL != streamURL {
@@ -51,10 +69,19 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
                 context.coordinator.stopObserving(player: oldPlayer)
             }
             
-            let newPlayer = AVPlayer(url: streamURL)
+            // Create new player with low-latency settings
+            let item = AVPlayerItem(url: streamURL)
+            item.preferredForwardBufferDuration = 2.0
+            item.canUseNetworkResourcesForLiveStreamingWhilePaused = true
+            
+            let newPlayer = AVPlayer(playerItem: item)
+            newPlayer.automaticallyWaitsToMinimizeStalling = false
             newPlayer.isMuted = true
             uiViewController.player = newPlayer
-            newPlayer.play()
+            
+            if isPlaying {
+                newPlayer.play()
+            }
             
             DispatchQueue.main.async {
                 self.player = newPlayer
@@ -76,6 +103,9 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
     class Coordinator: NSObject {
         var parent: ScryptedStreamView
         private var timeControlStatusObservation: NSKeyValueObservation?
+        private var stallCheckTimer: Timer?
+        private var lastTime: CMTime = .zero
+        private var sameTimeCount = 0
         
         init(_ parent: ScryptedStreamView) {
             self.parent = parent
@@ -88,18 +118,68 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
             timeControlStatusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
                 self?.updateBufferingState(player: player)
             }
+            
+            // Start stall detection
+            stopStallTimer() // verify clean start
+            stallCheckTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+                self?.checkStall(player: player)
+            }
         }
         
         func stopObserving(player: AVPlayer) {
             timeControlStatusObservation?.invalidate()
             timeControlStatusObservation = nil
+            stopStallTimer()
+        }
+        
+        private func stopStallTimer() {
+            stallCheckTimer?.invalidate()
+            stallCheckTimer = nil
+            sameTimeCount = 0
+            lastTime = .zero
+        }
+        
+        private func checkStall(player: AVPlayer) {
+            // Only check if supposed to be playing
+            guard parent.isPlaying, player.timeControlStatus != .paused else {
+                sameTimeCount = 0
+                return
+            }
+            
+            let currentTime = player.currentTime()
+            // If time hasn't moved for 2 seconds (tolerance for rounding)
+            if CMTimeCompare(currentTime, lastTime) == 0 {
+                sameTimeCount += 1
+                if sameTimeCount >= 3 { // Cached for 6 seconds (3 * 2s) -> STALLED
+                    print("ScryptedStreamView: ⚠️ Stream STALLED! Reloading...")
+                    self.reloadPlayer(player: player)
+                    sameTimeCount = 0
+                }
+            } else {
+                sameTimeCount = 0
+                lastTime = currentTime
+            }
+        }
+        
+        private func reloadPlayer(player: AVPlayer) {
+            DispatchQueue.main.async {
+                print("ScryptedStreamView: Coordinator reloading player item")
+                let newItem = AVPlayerItem(url: self.parent.streamURL)
+                newItem.preferredForwardBufferDuration = 2.0
+                newItem.canUseNetworkResourcesForLiveStreamingWhilePaused = true
+                player.replaceCurrentItem(with: newItem)
+                player.play()
+            }
         }
         
         private func updateBufferingState(player: AVPlayer) {
             DispatchQueue.main.async {
-                // waitingToPlayAtSpecifiedRate = buffering / stalling
                 let isBuffering = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
                 self.parent.isBuffering = isBuffering
+                
+                if let reason = player.reasonForWaitingToPlay {
+                    print("ScryptedStreamView: Waiting reason: \(reason)")
+                }
             }
         }
     }

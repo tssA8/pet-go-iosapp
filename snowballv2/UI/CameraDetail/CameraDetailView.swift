@@ -12,6 +12,11 @@ struct CameraDetailView: View {
     @StateObject private var recorder = ScryptedRecorder()
     @Environment(\.scenePhase) var scenePhase
     
+    // Playback
+    @State private var showPlaybackList = false
+    @State private var showTimeline = false
+    private let nvrClient = NVRClient()
+    
     var body: some View {
         VStack(spacing: 20) {
             // Camera Visual Section
@@ -23,7 +28,7 @@ struct CameraDetailView: View {
                 // Priority: Scrypted stream > HomeKit stream > Snapshot > Placeholder
                 if let scryptedURL = viewModel.scryptedStreamURL {
                     ZStack {
-                        ScryptedStreamView(streamURL: scryptedURL, player: $viewModel.player, isBuffering: $viewModel.isBuffering)
+                        ScryptedStreamView(streamURL: scryptedURL, player: $viewModel.player, isBuffering: $viewModel.isBuffering, isPlaying: !(showPlaybackList || showTimeline))
                             .frame(height: 300)
                             .cornerRadius(12)
                         
@@ -147,6 +152,42 @@ struct CameraDetailView: View {
             .disabled(viewModel.isAnalyzing)
             .padding()
             
+            // MARK: - Playback Section
+            HStack(spacing: 12) {
+                // Existing recordings list
+                Button(action: {
+                    showPlaybackList = true
+                }) {
+                    HStack {
+                        Image(systemName: "list.bullet")
+                        Text("列表")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color(.secondarySystemBackground))
+                    .foregroundColor(.primary)
+                    .cornerRadius(10)
+                }
+                
+                // NEW: HomeKit-style Timeline
+                Button(action: {
+                    showTimeline = true
+                }) {
+                    HStack {
+                        Image(systemName: "timeline.selection")
+                        Text("時間軸")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.blue)
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
+                }
+            }
+            .padding(.horizontal)
+            
             // Results
             List(viewModel.analysisResult, id: \.label) { result in
                 HStack {
@@ -155,6 +196,22 @@ struct CameraDetailView: View {
                     Text(String(format: "%.0f%%", result.confidence * 100))
                 }
             }
+        }
+        .sheet(isPresented: $showPlaybackList) {
+            // Pass NVR camera ID for recordings API
+            PlaybackListView(
+                cameraId: viewModel.camera.nvrCameraId ?? viewModel.camera.scryptedId ?? viewModel.camera.name.lowercased().replacingOccurrences(of: " ", with: "_"),
+                nvrClient: nvrClient,
+                isPresented: $showPlaybackList
+            )
+        }
+        .sheet(isPresented: $showTimeline) {
+            TimelineView(
+                viewModel: TimelineViewModel(
+                    cameraId: viewModel.camera.nvrCameraId ?? viewModel.camera.scryptedId ?? viewModel.camera.name.lowercased().replacingOccurrences(of: " ", with: "_"),
+                    nvrClient: nvrClient
+                )
+            )
         }
         .navigationTitle(viewModel.camera.name)
         .onAppear {
