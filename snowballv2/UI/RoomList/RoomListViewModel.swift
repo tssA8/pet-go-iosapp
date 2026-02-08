@@ -46,7 +46,8 @@ final class RoomListViewModel: ObservableObject {
                         let camera = CameraEntity.rtspCamera(
                             name: nvrCam.name,
                             url: nvrCam.live.url,  // API 回傳的 URL (已經是正確的 host)
-                            roomID: snowballRoom
+                            roomID: snowballRoom,
+                            nvrCameraId: nvrCam.id  // 用於 recordings API
                         )
                         
                         // 插入在雪球探測器v2 之後

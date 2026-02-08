@@ -19,6 +19,7 @@ struct CameraEntity: Identifiable, Equatable {
     let name: String
     let roomID: UUID?
     let scryptedId: String?      // Scrypted device ID (nil for HomeKit-only cameras)
+    let nvrCameraId: String?     // NVR camera ID for recordings API (e.g. "cam1")
     let source: CameraSource     // Where to get the stream from
     
     /// Convenience initializer for HomeKit cameras (backwards compatible)
@@ -27,25 +28,28 @@ struct CameraEntity: Identifiable, Equatable {
         self.name = name
         self.roomID = roomID
         self.scryptedId = nil
+        self.nvrCameraId = nil
         self.source = .homeKit
     }
     
     /// Full initializer for Scrypted or mixed sources
-    init(id: UUID, name: String, roomID: UUID?, scryptedId: String?, source: CameraSource) {
+    init(id: UUID, name: String, roomID: UUID?, scryptedId: String?, nvrCameraId: String? = nil, source: CameraSource) {
         self.id = id
         self.name = name
         self.roomID = roomID
         self.scryptedId = scryptedId
+        self.nvrCameraId = nvrCameraId
         self.source = source
     }
     
-    /// Convenience initializer for RTSP-only cameras
-    static func rtspCamera(name: String, url: String, roomID: UUID? = nil) -> CameraEntity {
+    /// Convenience initializer for RTSP-only cameras (with optional NVR camera ID)
+    static func rtspCamera(name: String, url: String, roomID: UUID? = nil, nvrCameraId: String? = nil) -> CameraEntity {
         CameraEntity(
             id: UUID(),
             name: name,
             roomID: roomID,
             scryptedId: nil,
+            nvrCameraId: nvrCameraId,
             source: .rtsp(url: url)
         )
     }

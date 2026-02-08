@@ -6,244 +6,162 @@
 //
 
 import SwiftUI
+import AVKit
 
 struct CameraDetailView: View {
     @StateObject var viewModel: CameraDetailViewModel
+    @StateObject private var timelineViewModel: TimelineViewModel
     @StateObject private var recorder = ScryptedRecorder()
     @Environment(\.scenePhase) var scenePhase
+    @Environment(\.dismiss) var dismiss
     
-    // Playback
+    // Playback List (Floating or separate?)
     @State private var showPlaybackList = false
-    @State private var showTimeline = false
-    private let nvrClient = NVRClient()
+    
+    init(viewModel: CameraDetailViewModel) {
+        _viewModel = StateObject(wrappedValue: viewModel)
+        
+        let client = NVRClient()
+        let cameraId = viewModel.camera.nvrCameraId ?? viewModel.camera.scryptedId ?? viewModel.camera.name.lowercased().replacingOccurrences(of: " ", with: "_")
+        _timelineViewModel = StateObject(wrappedValue: TimelineViewModel(cameraId: cameraId, nvrClient: client))
+    }
     
     var body: some View {
-        VStack(spacing: 20) {
-            // Camera Visual Section
+        VStack(spacing: 0) {
+            // MARK: - Video Player Section (Live + Playback)
             ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.black)
-                    .frame(height: 300)
+                Color.black.edgesIgnoringSafeArea(.top)
                 
-                // Priority: Scrypted stream > HomeKit stream > Snapshot > Placeholder
-                if let scryptedURL = viewModel.scryptedStreamURL {
-                    ZStack {
-                        ScryptedStreamView(streamURL: scryptedURL, player: $viewModel.player, isBuffering: $viewModel.isBuffering, isPlaying: !(showPlaybackList || showTimeline))
-                            .frame(height: 300)
-                            .cornerRadius(12)
-                        
-                        if viewModel.isBuffering {
-                            ZStack {
-                                Color.black.opacity(0.4)
-                                    .cornerRadius(12)
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                    .scaleEffect(1.5)
-                            }
-                        }
-                    }
-                    
-                    // LIVE badge (Scrypted)
-                    VStack {
-                        HStack {
-                            Text("🔴 SCRYPTED LIVE")
-                                .font(.caption.bold())
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(.black.opacity(0.6))
-                                .foregroundColor(.white)
-                                .clipShape(Capsule())
-                            Spacer()
-                            
-                            // Record Button (ffmpeg-kit)
-                            recordButton
-                        }
-                        Spacer()
-                    }
-                    .padding(12)
-                    
-                } else if let stream = viewModel.cameraStream {
-                    CameraStreamView(source: stream)
-                        .frame(height: 300)
-                        .cornerRadius(12)
-                    
-                    // LIVE badge (HomeKit)
-                    VStack {
-                        HStack {
-                            Text("🔴 LIVE")
-                                .font(.caption.bold())
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(.black.opacity(0.6))
-                                .foregroundColor(.white)
-                                .clipShape(Capsule())
-                            Spacer()
-                            
-                            // Record Button (ffmpeg-kit)
-                            recordButton
-                        }
-                        Spacer()
-                    }
-                    .padding(12)
-                    
-                } else if viewModel.isLoadingSnapshot {
-                    // ... (keep existing)
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                    
-                } else if let image = viewModel.snapshotImage {
-                    // ... (keep existing)
+                // 1. Snapshot / Placeholder (Bottom Layer)
+                if let image = viewModel.snapshotImage {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFit()
-                        .frame(height: 300)
-                        .cornerRadius(12)
-                    
-                    // Snapshot badge
-                    VStack {
-                        HStack {
-                            Text("📸 SNAPSHOT")
-                                .font(.caption.bold())
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(.black.opacity(0.6))
-                                .foregroundColor(.white)
-                                .clipShape(Capsule())
-                            Spacer()
-                        }
-                        Spacer()
-                    }
-                    .padding(12)
-                    
-                } else {
-                    VStack(spacing: 12) {
-                        Image(systemName: "video.slash")
-                            .font(.largeTitle)
-                            .foregroundColor(.gray)
-                        Text("Connecting Camera...")
-                            .foregroundColor(.gray)
-                    }
-                }
-            }
-            .padding(.horizontal)
-            
-            // Analyze Button
-            // ... (keep existing)
-            Button(action: {
-                viewModel.onAnalyzeTapped()
-            }) {
-                HStack {
-                    if viewModel.isAnalyzing {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .padding(.trailing, 8)
-                    } else {
-                        Image(systemName: "sparkles")
-                    }
-                    Text("Analyze Snapshot (AI)")
-                        .fontWeight(.bold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.blue)
-                .foregroundColor(.white)
-                .cornerRadius(10)
-            }
-            .disabled(viewModel.isAnalyzing)
-            .padding()
-            
-            // MARK: - Playback Section
-            HStack(spacing: 12) {
-                // Existing recordings list
-                Button(action: {
-                    showPlaybackList = true
-                }) {
-                    HStack {
-                        Image(systemName: "list.bullet")
-                        Text("列表")
-                            .fontWeight(.semibold)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color(.secondarySystemBackground))
-                    .foregroundColor(.primary)
-                    .cornerRadius(10)
                 }
                 
-                // NEW: HomeKit-style Timeline
-                Button(action: {
-                    showTimeline = true
-                }) {
-                    HStack {
-                        Image(systemName: "timeline.selection")
-                        Text("時間軸")
-                            .fontWeight(.semibold)
+                // 2. Live Stream (Visible when Live)
+                if timelineViewModel.isLive {
+                    if let scryptedURL = viewModel.scryptedStreamURL {
+                        ScryptedStreamView(streamURL: scryptedURL, player: $viewModel.player, isBuffering: $viewModel.isBuffering, isPlaying: true)
+                    } else if let stream = viewModel.cameraStream {
+                        CameraStreamView(source: stream)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(10)
+                    
+                    // Live Badge
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Text(viewModel.isBuffering ? "BUFFERING" : "LIVE")
+                                .font(.caption.bold())
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(.red)
+                                .foregroundColor(.white)
+                                .cornerRadius(4)
+                            Spacer()
+                        }
+                        .padding(8)
+                    }
                 }
-            }
-            .padding(.horizontal)
-            
-            // Results
-            List(viewModel.analysisResult, id: \.label) { result in
-                HStack {
-                    Text(result.label)
+                
+                // 3. Timeline Playback (Visible when !Live)
+                if !timelineViewModel.isLive {
+                    VideoPlayer(player: timelineViewModel.player)
+                        .aspectRatio(16/9, contentMode: .fit)
+                        .background(Color.black)
+                    
+                    // Loading Indicator
+                    if timelineViewModel.playbackState == .loading {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .scaleEffect(1.5)
+                    }
+                }
+                
+                // 4. Manual Record Button Overlay (Top Right)
+                VStack {
+                    HStack {
+                        Spacer()
+                        recordButton
+                    }
                     Spacer()
-                    Text(String(format: "%.0f%%", result.confidence * 100))
+                }
+                .padding()
+            }
+            .frame(maxHeight: 300) // Adjust height as needed or make flexible
+            
+            // MARK: - Timeline Controls
+            VStack(spacing: 0) {
+                // Date Picker
+                DatePickerStripView(selectedDate: $timelineViewModel.selectedDate) { date in
+                    Task {
+                        await timelineViewModel.loadTimeline(for: date)
+                    }
+                }
+                .padding(.bottom, 8)
+                
+                Spacer()
+                
+                // Timeline Scroll + Buttons
+                timelineControlSection
+            }
+            .background(Color(.systemBackground))
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(viewModel.camera.name)
+                    .font(.headline)
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                 Button(action: { showPlaybackList = true }) {
+                    Image(systemName: "list.bullet")
                 }
             }
         }
         .sheet(isPresented: $showPlaybackList) {
-            // Pass NVR camera ID for recordings API
+            // Keep existing list view
             PlaybackListView(
-                cameraId: viewModel.camera.nvrCameraId ?? viewModel.camera.scryptedId ?? viewModel.camera.name.lowercased().replacingOccurrences(of: " ", with: "_"),
-                nvrClient: nvrClient,
+                cameraId: timelineViewModel.cameraId,
+                nvrClient: NVRClient(),
                 isPresented: $showPlaybackList
             )
         }
-        .sheet(isPresented: $showTimeline) {
-            TimelineView(
-                viewModel: TimelineViewModel(
-                    cameraId: viewModel.camera.nvrCameraId ?? viewModel.camera.scryptedId ?? viewModel.camera.name.lowercased().replacingOccurrences(of: " ", with: "_"),
-                    nvrClient: nvrClient
-                ),
-                cameraName: viewModel.camera.name
-            )
-        }
-        .navigationTitle(viewModel.camera.name)
         .onAppear {
             viewModel.onAppear()
+            Task {
+                await timelineViewModel.loadTodayTimeline()
+            }
         }
         .onDisappear {
             viewModel.onDisappear()
-        }
-        .alert(item: Binding<AlertItem?>(
-            get: { viewModel.error.map { AlertItem(message: $0) } },
-            set: { _ in viewModel.error = nil }
-        )) { item in
-            Alert(title: Text("Error"), message: Text(item.message), dismissButton: .default(Text("OK")))
+            timelineViewModel.cleanup()
         }
         .onChange(of: scenePhase) { newPhase in
             switch newPhase {
             case .active:
-                print("CameraDetailView: App active, restarting stream")
+                // ✅ 正在回放時，不重啟 Live pipeline（避免打斷 playback）
+                guard timelineViewModel.isLive else {
+                    print("CameraDetailView: Skip Live restart while in Playback mode")
+                    return
+                }
                 viewModel.onAppear()
+                
             case .background:
-                print("CameraDetailView: App background, stopping stream")
                 viewModel.onDisappear()
-            case .inactive:
-                break
-            @unknown default:
+                
+            default:
                 break
             }
         }
+        // ✅ 只在「使用者拖動」時才檢查 day boundary（避免播放中狂 reload）
+        .onChange(of: timelineViewModel.currentTimestamp) { newTimestamp in
+            guard timelineViewModel.isUserScrubbing else { return }
+            checkDayBoundary(newTimestamp)
+        }
     }
     
-    // MARK: - Record Button (ffmpeg-kit)
+    // MARK: - Legacy Components (Record Button)
     
     private var recordButton: some View {
         Button(action: {
@@ -253,17 +171,11 @@ struct CameraDetailView: View {
                 recorder.startRecording()
             }
         }) {
-            ZStack {
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 44, height: 44)
-                
-                Image(systemName: isRecordingActive ? "stop.circle.fill" : "record.circle")
-                    .font(.system(size: 40))
-                    .foregroundColor(.red)
-            }
+            Image(systemName: isRecordingActive ? "stop.circle.fill" : "record.circle")
+                .font(.title)
+                .foregroundColor(.red)
+                .background(Color.white.clipShape(Circle()))
         }
-        .overlay(recordingStatusOverlay)
     }
     
     private var isRecordingActive: Bool {
@@ -272,40 +184,95 @@ struct CameraDetailView: View {
         return false
     }
     
-    @ViewBuilder
-    private var recordingStatusOverlay: some View {
-        switch recorder.state {
-        case .recording:
-            Text("REC")
-                .font(.caption2.bold())
-                .foregroundColor(.white)
-                .padding(4)
-                .background(Color.red)
-                .cornerRadius(4)
-                .offset(y: 28)
-        case .stopping:
-            ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                .scaleEffect(0.6)
-                .offset(y: 28)
-        case .failed(let msg):
-            Text("!")
-                .font(.caption.bold())
-                .foregroundColor(.white)
-                .padding(6)
-                .background(Color.orange)
-                .clipShape(Circle())
-                .offset(y: 28)
-                .onAppear {
-                    viewModel.error = msg
+    // MARK: - Timeline Control Section
+    
+    private var timelineControlSection: some View {
+        VStack(spacing: 8) {
+            // Live Status & Time
+            HStack {
+                // Share Button (Left)
+                Button(action: {
+                    // TODO: Implement Clip/Share
+                }) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.title3)
                 }
-        case .idle:
-            EmptyView()
+                
+                Spacer()
+                
+                // Current Time Display
+                VStack(spacing: 2) {
+                    Text(formatTime(timelineViewModel.currentTimestamp))
+                        .font(.title2.monospacedDigit())
+                        .fontWeight(.medium)
+                    
+                    Text(formatWeekday(timelineViewModel.currentTimestamp))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                // Live Button (Right) - Only active if not live
+                Button(action: {
+                    timelineViewModel.returnToLive()
+                }) {
+                    Text("即時") // LIVE
+                        .font(.subheadline.bold())
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(timelineViewModel.isLive ? Color.orange : Color(.systemGray5))
+                        .foregroundColor(timelineViewModel.isLive ? .white : .primary)
+                        .cornerRadius(16)
+                }
+                .disabled(timelineViewModel.isLive)
+            }
+            .padding(.horizontal)
+            
+            // Timeline Scroller
+            TimelineScrollView(
+                viewModel: timelineViewModel,
+                height: 80,
+                pixelsPerMinute: 8
+            )
+            .frame(height: 80)
+        }
+        .padding(.bottom, 20)
+    }
+    
+    // MARK: - Helpers
+    
+    private func formatTime(_ timestamp: Int) -> String {
+        let date = Date(timeIntervalSince1970: Double(timestamp) / 1000)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter.string(from: date)
+    }
+    
+    private func formatWeekday(_ timestamp: Int) -> String {
+        let date = Date(timeIntervalSince1970: Double(timestamp) / 1000)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_TW")
+        formatter.dateFormat = "EEEE" // 星期幾
+        return formatter.string(from: date)
+    }
+    
+    private func checkDayBoundary(_ timestamp: Int) {
+        // ... (Keep existing logic from TimelineView, adapted for Embedded)
+        let calendar = Calendar.current
+        
+        // Future restriction logic is now in ViewModel, but day switching is here
+        if timestamp < timelineViewModel.timelineStartMs {
+             if let previousDay = calendar.date(byAdding: .day, value: -1, to: timelineViewModel.selectedDate) {
+                Task { await timelineViewModel.loadTimeline(for: previousDay) }
+            }
+        }
+        
+        if timestamp > timelineViewModel.timelineEndMs {
+             if let nextDay = calendar.date(byAdding: .day, value: 1, to: timelineViewModel.selectedDate),
+               nextDay <= Date() {
+                Task { await timelineViewModel.loadTimeline(for: nextDay) }
+            }
         }
     }
-}
-
-struct AlertItem: Identifiable {
-    var id = UUID()
-    var message: String
 }

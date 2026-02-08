@@ -29,10 +29,11 @@ final class TimelineViewModel: ObservableObject {
     @Published var playbackState: TimelinePlaybackState = .idle
     @Published var currentTimestamp: Int = 0  // milliseconds (由 time observer 更新)
     @Published var isLoadingBlocks = false
-    @Published var player: AVPlayer?
+    @Published var player: AVPlayer = AVPlayer()  // ✅ Fix #2: 非 optional，避免 UI/VM 不同步
     @Published var currentVideoURL: String?
     @Published var isUserScrubbing = false  // ✅ 防止 observer 搶走 scrubbing 時的 timestamp
     @Published var selectedDate: Date = Date()  // ✅ 日期選擇器同步
+    @Published var isLive: Bool = true          // ✅ 是否為 Live 模式
     
     // MARK: - Configuration
     
@@ -40,6 +41,7 @@ final class TimelineViewModel: ObservableObject {
     private let nvrClient: NVRClient
     private let throttler = RequestThrottler(minInterval: 0.2)
     private let debouncer = RequestDebouncer(delay: 0.3)
+    private var liveTimer: Timer? // ✅ 用於 Live 模式更新時間
     
     // MARK: - Task Management
     
@@ -60,27 +62,84 @@ final class TimelineViewModel: ObservableObject {
     var timelineStartMs: Int = 0
     var timelineEndMs: Int = 0
     
+    // ✅ Fix #3: 防止重複載入相同範圍
+    private var lastLoadedRange: (Int, Int)?
+    private var lastLoadAt = Date.distantPast
+    
     // MARK: - Init
     
     init(cameraId: String, nvrClient: NVRClient) {
         self.cameraId = cameraId
         self.nvrClient = nvrClient
+        startLiveTimer()
+    }
+    
+    deinit {
+        // 直接 invalidate，不呼叫 MainActor 方法
+        liveTimer?.invalidate()
+    }
+    
+    // MARK: - Live Mode Logic
+    
+    func startLiveTimer() {
+        stopLiveTimer()
+        isLive = true
+        currentTimestamp = Int(Date().timeIntervalSince1970 * 1000)
+        
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self = self, self.isLive, !self.isUserScrubbing else { return }
+            Task { @MainActor in
+                self.currentTimestamp = Int(Date().timeIntervalSince1970 * 1000)
+                
+                // 如果目前選取的日期不是今天，自動切回今天
+                if !Calendar.current.isDateInToday(self.selectedDate) {
+                    self.selectedDate = Date()
+                    await self.loadTimeline(for: Date())
+                }
+            }
+        }
+    }
+    
+    func stopLiveTimer() {
+        liveTimer?.invalidate()
+        liveTimer = nil
+    }
+    
+    func returnToLive() {
+        player.pause()
+        startLiveTimer()
     }
     
     // MARK: - Timeline Data
     
     /// 載入指定日期範圍的時間軸
     func loadTimeline(from: Date, to: Date) async {
+        let fromMs = Int(from.timeIntervalSince1970 * 1000)
+        let toMs = Int(to.timeIntervalSince1970 * 1000)
+        
+        // ✅ Fix #3: 相同範圍 + 10秒內不重載
+        if lastLoadedRange?.0 == fromMs, lastLoadedRange?.1 == toMs,
+           Date().timeIntervalSince(lastLoadAt) < 10 {
+            print("TimelineViewModel: Skip reload - same range & cooldown")
+            return
+        }
+        
+        lastLoadedRange = (fromMs, toMs)
+        lastLoadAt = Date()
+        
         isLoadingBlocks = true
-        timelineStartMs = Int(from.timeIntervalSince1970 * 1000)
-        timelineEndMs = Int(to.timeIntervalSince1970 * 1000)
+        timelineStartMs = fromMs
+        timelineEndMs = toMs
         
         // 更新 selectedDate 為時間軸的日期
         selectedDate = from
         
-        // 清除之前的播放狀態
-        player?.pause()
-        player = nil
+        // ✅ 清除播放狀態（完整清理）
+        player.pause()
+        detachTimeObserver()
+        player.replaceCurrentItem(with: nil)
+        currentVideoURL = nil
+        playbackAnchorMs = nil
         playbackState = .idle
         
         do {
@@ -132,26 +191,51 @@ final class TimelineViewModel: ObservableObject {
     // MARK: - Scrubbing
     
     func scrubbing(to timestamp: Int) {
+        // ✅ 開始拖動時只停止 Live timer 更新，但不改變 isLive 狀態
+        // isLive 狀態會在 scrubEnd 時根據最終位置決定
+        stopLiveTimer()
+        
         isUserScrubbing = true  // ✅ 標記正在拖
-        currentTimestamp = timestamp
+        
+        // 限制不能拖到未來 (Buffer 2秒)
+        let nowMs = Int(Date().timeIntervalSince1970 * 1000)
+        let safeTimestamp = min(timestamp, nowMs + 2000)
+        
+        currentTimestamp = safeTimestamp
         
         mappingTask?.cancel()
         mappingTask = Task {
             guard await throttler.shouldRequest() else { return }
-            await fetchPlaybackMapping(for: timestamp, shouldPlay: false)
+            await fetchPlaybackMapping(for: safeTimestamp, shouldPlay: false)
         }
     }
     
     func scrubEnd(at timestamp: Int) {
-        currentTimestamp = timestamp
+        let nowMs = Int(Date().timeIntervalSince1970 * 1000)
+        let safeTimestamp = min(timestamp, nowMs + 2000)
+        
+        currentTimestamp = safeTimestamp
         isUserScrubbing = false  // ✅ 放開手指
+        
+        // ✅ Fix #5: 如果拖到非常接近現在 (2秒內)，自動回到 Live
+        if safeTimestamp >= nowMs - 2000 {
+            print("TimelineViewModel: Near current time, returning to Live")
+            returnToLive()
+            return
+        }
+        
+        // 確保 isLive = false（進入回放模式）
+        if isLive {
+            isLive = false
+            stopLiveTimer()
+        }
         
         mappingTask?.cancel()
         playbackTask?.cancel()
         
         playbackTask = Task {
             await debouncer.debounce { [weak self] in
-                await self?.fetchPlaybackMapping(for: timestamp, shouldPlay: true)
+                await self?.fetchPlaybackMapping(for: safeTimestamp, shouldPlay: true)
             }
         }
     }
@@ -237,60 +321,60 @@ final class TimelineViewModel: ObservableObject {
         print("TimelineViewModel: Playing URL: \(fullURLString), offset: \(offsetSeconds)s, anchor: \(anchorMs)")
         
         // Same video → seek only
-        if currentVideoURL == fullURLString, let existingPlayer = player {
+        if currentVideoURL == fullURLString {
             let seekTime = CMTime(seconds: offsetSeconds, preferredTimescale: 600)
-            await existingPlayer.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
-            existingPlayer.play()
+            await player.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
+            player.play()
             playbackState = .playing(url: fullURLString)
-            
+            return
+        }
+        
+        // Different video → download first
+        let videoId = urlString.components(separatedBy: "id=").last ?? "unknown"
+        let fileName = "nvr_timeline_\(videoId).mp4"
+        let tempDir = FileManager.default.temporaryDirectory
+        let localFile = tempDir.appendingPathComponent(fileName)
+        
+        if FileManager.default.fileExists(atPath: localFile.path) {
+            print("TimelineViewModel: Using cached file: \(localFile.lastPathComponent)")
+            await playLocalFile(url: localFile, offset: offsetSeconds)
+            currentVideoURL = fullURLString
+            return
+        }
+        
+        // Single-flight download
+        let existingTask = downloadTasks[videoId]
+        let downloadTask: Task<URL, Error>
+        
+        if let existing = existingTask {
+            print("TimelineViewModel: Reusing existing download for \(videoId)")
+            downloadTask = existing
         } else {
-            // Different video → download first
-            let videoId = urlString.components(separatedBy: "id=").last ?? "unknown"
-            let fileName = "nvr_timeline_\(videoId).mp4"
-            let tempDir = FileManager.default.temporaryDirectory
-            let localFile = tempDir.appendingPathComponent(fileName)
+            playbackState = .downloading(progress: "下載中...")
             
-            if FileManager.default.fileExists(atPath: localFile.path) {
-                print("TimelineViewModel: Using cached file: \(localFile.lastPathComponent)")
-                await playLocalFile(url: localFile, offset: offsetSeconds)
-                currentVideoURL = fullURLString
-                return
+            downloadTask = Task<URL, Error> {
+                print("TimelineViewModel: Starting download for \(videoId)...")
+                let (data, _) = try await URLSession.shared.data(from: fullURL)
+                try data.write(to: localFile)
+                print("TimelineViewModel: Downloaded \(data.count / 1024)KB to \(fileName)")
+                return localFile
             }
+            downloadTasks[videoId] = downloadTask
+        }
+        
+        do {
+            let fileURL = try await downloadTask.value
+            downloadTasks[videoId] = nil
             
-            // Single-flight download
-            let existingTask = downloadTasks[videoId]
-            let downloadTask: Task<URL, Error>
+            if Task.isCancelled { return }
             
-            if let existing = existingTask {
-                print("TimelineViewModel: Reusing existing download for \(videoId)")
-                downloadTask = existing
-            } else {
-                playbackState = .downloading(progress: "下載中...")
-                
-                downloadTask = Task<URL, Error> {
-                    print("TimelineViewModel: Starting download for \(videoId)...")
-                    let (data, _) = try await URLSession.shared.data(from: fullURL)
-                    try data.write(to: localFile)
-                    print("TimelineViewModel: Downloaded \(data.count / 1024)KB to \(fileName)")
-                    return localFile
-                }
-                downloadTasks[videoId] = downloadTask
-            }
-            
-            do {
-                let fileURL = try await downloadTask.value
-                downloadTasks[videoId] = nil
-                
-                if Task.isCancelled { return }
-                
-                await playLocalFile(url: fileURL, offset: offsetSeconds)
-                currentVideoURL = fullURLString
-            } catch {
-                downloadTasks[videoId] = nil
-                if Task.isCancelled { return }
-                print("TimelineViewModel: Download failed: \(error)")
-                playbackState = .error("下載失敗: \(error.localizedDescription)")
-            }
+            await playLocalFile(url: fileURL, offset: offsetSeconds)
+            currentVideoURL = fullURLString
+        } catch {
+            downloadTasks[videoId] = nil
+            if Task.isCancelled { return }
+            print("TimelineViewModel: Download failed: \(error)")
+            playbackState = .error("下載失敗: \(error.localizedDescription)")
         }
     }
     
@@ -301,30 +385,26 @@ final class TimelineViewModel: ObservableObject {
         let asset = AVAsset(url: url)
         let item = AVPlayerItem(asset: asset)
         
-        if let existingPlayer = player {
-            existingPlayer.replaceCurrentItem(with: item)
-        } else {
-            player = AVPlayer(playerItem: item)
-        }
+        player.replaceCurrentItem(with: item)
         
         await waitForReady()
         
         if offset > 0 {
             let seekTime = CMTime(seconds: offset, preferredTimescale: 600)
-            await player?.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
+            await player.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
         }
         
         // ✅ 掛上新的 time observer
         attachTimeObserver()
         
-        player?.play()
+        player.play()
         playbackState = .playing(url: url.absoluteString)
     }
     
     // MARK: - Time Observer (player → timeline)
     
     private func attachTimeObserver() {
-        guard timeObserverToken == nil, let player = player else { return }
+        guard timeObserverToken == nil else { return }
         
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
         timeObserverToken = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
@@ -347,7 +427,7 @@ final class TimelineViewModel: ObservableObject {
     }
     
     private func detachTimeObserver() {
-        if let token = timeObserverToken, let player = player {
+        if let token = timeObserverToken {
             player.removeTimeObserver(token)
             print("TimelineViewModel: Detached time observer")
         }
@@ -357,7 +437,7 @@ final class TimelineViewModel: ObservableObject {
     // MARK: - Wait for Ready
     
     private func waitForReady() async {
-        guard let player = player, let item = player.currentItem else { return }
+        guard let item = player.currentItem else { return }
         
         for i in 0..<150 {
             if item.status == .readyToPlay {
@@ -375,7 +455,7 @@ final class TimelineViewModel: ObservableObject {
     }
     
     private func pausePlayer() {
-        player?.pause()
+        player.pause()
     }
     
     // MARK: - Cleanup
@@ -389,8 +469,8 @@ final class TimelineViewModel: ObservableObject {
         // ✅ 移除 time observer
         detachTimeObserver()
         
-        player?.pause()
-        player = nil
+        player.pause()
+        player.replaceCurrentItem(with: nil)  // ✅ 清除影片但不重建 player
         currentVideoURL = nil
         playbackAnchorMs = nil
         playbackState = .idle

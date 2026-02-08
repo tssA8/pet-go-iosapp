@@ -143,12 +143,9 @@ struct TimelineView: View {
         ZStack {
             Color.black
             
-            if let player = viewModel.player {
-                VideoPlayer(player: player)
-                    .aspectRatio(16/9, contentMode: .fit)
-            } else {
-                placeholderView
-            }
+            // player 現在是 non-optional
+            VideoPlayer(player: viewModel.player)
+                .aspectRatio(16/9, contentMode: .fit)
             
             // Overlay for loading/gap states
             stateOverlay
@@ -292,14 +289,14 @@ struct TimelineView: View {
     // MARK: - Helpers
     
     private var isPlaying: Bool {
-        viewModel.player?.timeControlStatus == .playing
+        viewModel.player.timeControlStatus == .playing
     }
     
     private func togglePlayPause() {
         if isPlaying {
-            viewModel.player?.pause()
+            viewModel.player.pause()
         } else {
-            viewModel.player?.play()
+            viewModel.player.play()
         }
     }
     
