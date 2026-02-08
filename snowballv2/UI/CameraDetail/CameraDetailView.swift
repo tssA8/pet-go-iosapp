@@ -210,7 +210,8 @@ struct CameraDetailView: View {
                 viewModel: TimelineViewModel(
                     cameraId: viewModel.camera.nvrCameraId ?? viewModel.camera.scryptedId ?? viewModel.camera.name.lowercased().replacingOccurrences(of: " ", with: "_"),
                     nvrClient: nvrClient
-                )
+                ),
+                cameraName: viewModel.camera.name
             )
         }
         .navigationTitle(viewModel.camera.name)

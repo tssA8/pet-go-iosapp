@@ -32,6 +32,7 @@ final class TimelineViewModel: ObservableObject {
     @Published var player: AVPlayer?
     @Published var currentVideoURL: String?
     @Published var isUserScrubbing = false  // ✅ 防止 observer 搶走 scrubbing 時的 timestamp
+    @Published var selectedDate: Date = Date()  // ✅ 日期選擇器同步
     
     // MARK: - Configuration
     
@@ -68,10 +69,19 @@ final class TimelineViewModel: ObservableObject {
     
     // MARK: - Timeline Data
     
+    /// 載入指定日期範圍的時間軸
     func loadTimeline(from: Date, to: Date) async {
         isLoadingBlocks = true
         timelineStartMs = Int(from.timeIntervalSince1970 * 1000)
         timelineEndMs = Int(to.timeIntervalSince1970 * 1000)
+        
+        // 更新 selectedDate 為時間軸的日期
+        selectedDate = from
+        
+        // 清除之前的播放狀態
+        player?.pause()
+        player = nil
+        playbackState = .idle
         
         do {
             blocks = try await nvrClient.fetchTimeline(
@@ -79,7 +89,17 @@ final class TimelineViewModel: ObservableObject {
                 from: timelineStartMs,
                 to: timelineEndMs
             )
-            print("TimelineViewModel: Loaded \(blocks.count) blocks")
+            print("TimelineViewModel: Loaded \(blocks.count) blocks for \(from)")
+            
+            // 如果沒有錄影，顯示提示
+            if blocks.isEmpty {
+                playbackState = .gap
+            }
+            
+            // 設定初始 timestamp 為時間軸開頭
+            if currentTimestamp < timelineStartMs || currentTimestamp > timelineEndMs {
+                currentTimestamp = timelineStartMs
+            }
         } catch {
             print("TimelineViewModel: Failed to load timeline: \(error)")
             playbackState = .error("無法載入時間軸: \(error.localizedDescription)")
@@ -88,10 +108,25 @@ final class TimelineViewModel: ObservableObject {
         isLoadingBlocks = false
     }
     
+    /// 載入指定日期那一天的時間軸
+    func loadTimeline(for date: Date) async {
+        let calendar = Calendar.current
+        let startOfDay = calendar.startOfDay(for: date)
+        let endOfDay: Date
+        
+        if calendar.isDateInToday(date) {
+            endOfDay = Date()  // 今天只載到現在
+        } else {
+            endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
+        }
+        
+        await loadTimeline(from: startOfDay, to: endOfDay)
+    }
+    
+    /// 載入今天的時間軸
     func loadTodayTimeline() async {
-        let now = Date()
-        let startOfDay = Calendar.current.startOfDay(for: now)
-        await loadTimeline(from: startOfDay, to: now)
+        selectedDate = Date()
+        await loadTimeline(for: selectedDate)
     }
     
     // MARK: - Scrubbing

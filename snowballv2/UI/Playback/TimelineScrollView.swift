@@ -2,12 +2,15 @@
 //  TimelineScrollView.swift
 //  snowballv2
 //
-//  可滑動的時間軸 (含錄影區塊 + Playhead)
+//  HomeKit 風格時間軸 (重構版)
+//  - 透明背景
+//  - 中央橘色播放頭
+//  - 事件縮圖 + 人物/寵物圖示
 //
 
 import SwiftUI
 
-/// Horizontal scrollable timeline with recording blocks and playhead
+/// HomeKit-style horizontal scrollable timeline
 struct TimelineScrollView: View {
     @ObservedObject var viewModel: TimelineViewModel
     let height: CGFloat
@@ -17,44 +20,34 @@ struct TimelineScrollView: View {
     @State private var isDragging = false
     @GestureState private var dragOffset: CGFloat = 0
     
-    // Calculate total timeline width
+    // Total timeline width based on duration
     private var timelineWidth: CGFloat {
         let durationMinutes = Double(viewModel.timelineEndMs - viewModel.timelineStartMs) / 60000
         return CGFloat(durationMinutes) * pixelsPerMinute
     }
     
-    // Playhead position (center of screen maps to currentTimestamp)
+    // Playhead is fixed at center
     private var playheadScreenPosition: CGFloat {
         UIScreen.main.bounds.width / 2
     }
     
     var body: some View {
         GeometryReader { geometry in
-            ZStack(alignment: .top) {
-                // Timeline Ruler (time labels)
-                TimelineRulerView(
-                    startMs: viewModel.timelineStartMs,
-                    endMs: viewModel.timelineEndMs,
-                    pixelsPerMinute: pixelsPerMinute
-                )
-                .offset(x: -scrollOffset)
+            ZStack(alignment: .center) {
+                // 底部時間刻度線 (灰色虛線)
+                timelineTrack
+                    .offset(x: -scrollOffset)
                 
-                // Recording Blocks
-                TimelineBlocksView(
-                    blocks: viewModel.blocks,
-                    timelineStartMs: viewModel.timelineStartMs,
-                    pixelsPerMinute: pixelsPerMinute,
-                    height: height
-                ) { block in
-                    viewModel.jumpToBlock(block)
-                }
-                .offset(x: -scrollOffset, y: 20)
-                
-                // Playhead (fixed at center)
-                PlayheadView(height: height + 20)
-                    .position(x: playheadScreenPosition, y: (height + 20) / 2)
+                // 事件縮圖 + 圖示
+                eventThumbnails
+                    .offset(x: -scrollOffset)
             }
-            .frame(width: geometry.size.width, height: height + 20)
+            .frame(width: geometry.size.width, height: height)
+            // 中央橘色播放頭 (固定在時間軸中央)
+            .overlay(
+                PlayheadView(height: height)
+                    .position(x: geometry.size.width / 2, y: height / 2)
+            )
             .contentShape(Rectangle())
             .gesture(
                 DragGesture()
@@ -63,7 +56,7 @@ struct TimelineScrollView: View {
                     }
                     .onChanged { value in
                         isDragging = true
-                        viewModel.isUserScrubbing = true  // ✅ 告知 ViewModel 正在拖
+                        viewModel.isUserScrubbing = true
                         
                         let newOffset = scrollOffset - value.translation.width / 2
                         scrollOffset = clampOffset(newOffset, in: geometry.size.width)
@@ -81,20 +74,57 @@ struct TimelineScrollView: View {
                         viewModel.scrubEnd(at: timestamp)
                     }
             )
-            // ✅ 當播放時，自動捲動時間軸跟隨 currentTimestamp
             .onChange(of: viewModel.currentTimestamp) { newTimestamp in
-                // 只有在「沒有拖拉」時才自動捲動
                 guard !isDragging && !viewModel.isUserScrubbing else { return }
                 
                 let newOffset = timestampToOffset(newTimestamp, screenWidth: geometry.size.width)
                 let clampedOffset = clampOffset(newOffset, in: geometry.size.width)
                 
-                // 用動畫平滑移動
                 withAnimation(.linear(duration: 0.2)) {
                     scrollOffset = clampedOffset
                 }
             }
         }
+    }
+    
+    // MARK: - Timeline Track (底部虛線)
+    
+    private var timelineTrack: some View {
+        Canvas { context, size in
+            // 畫一條灰色虛線作為時間軸底部
+            let y = size.height / 2
+            
+            // 虛線樣式
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: y))
+            path.addLine(to: CGPoint(x: timelineWidth, y: y))
+            
+            context.stroke(
+                path,
+                with: .color(.gray.opacity(0.5)),
+                style: StrokeStyle(lineWidth: 1, dash: [4, 4])
+            )
+        }
+        .frame(width: timelineWidth, height: height)
+    }
+    
+    // MARK: - Event Thumbnails (事件縮圖)
+    
+    private var eventThumbnails: some View {
+        ZStack(alignment: .leading) {
+            ForEach(viewModel.blocks) { block in
+                EventThumbnailView(
+                    block: block,
+                    timelineStartMs: viewModel.timelineStartMs,
+                    pixelsPerMinute: pixelsPerMinute,
+                    height: height
+                )
+                .onTapGesture {
+                    viewModel.jumpToBlock(block)
+                }
+            }
+        }
+        .frame(width: timelineWidth, height: height)
     }
     
     // MARK: - Helpers
@@ -105,96 +135,23 @@ struct TimelineScrollView: View {
     }
     
     private func offsetToTimestamp(_ offset: CGFloat, screenWidth: CGFloat) -> Int {
-        // Playhead is at center, so offset represents the start of visible area
         let centerOffset = offset + screenWidth / 2
         let minutesFromStart = centerOffset / pixelsPerMinute
         let msFromStart = Int(minutesFromStart * 60000)
         return viewModel.timelineStartMs + msFromStart
     }
     
-    // ✅ 新增：timestamp → offset（用於自動捲動）
     private func timestampToOffset(_ timestamp: Int, screenWidth: CGFloat) -> CGFloat {
         let msFromStart = timestamp - viewModel.timelineStartMs
         let minutesFromStart = CGFloat(msFromStart) / 60000
         let positionX = minutesFromStart * pixelsPerMinute
-        // 指針在螢幕中央，所以 offset = positionX - screenWidth/2
         return positionX - screenWidth / 2
     }
 }
 
-/// Timeline ruler with time labels
-struct TimelineRulerView: View {
-    let startMs: Int
-    let endMs: Int
-    let pixelsPerMinute: CGFloat
-    
-    var body: some View {
-        Canvas { context, size in
-            let startMinute = startMs / 60000
-            let endMinute = endMs / 60000
-            
-            for minute in startMinute...endMinute {
-                let x = CGFloat(minute - startMinute) * pixelsPerMinute
-                
-                // Draw tick
-                let tickHeight: CGFloat = (minute % 10 == 0) ? 12 : 6
-                context.stroke(
-                    Path { p in
-                        p.move(to: CGPoint(x: x, y: 0))
-                        p.addLine(to: CGPoint(x: x, y: tickHeight))
-                    },
-                    with: .color(.gray),
-                    lineWidth: 1
-                )
-                
-                // Draw time label every 10 minutes
-                if minute % 10 == 0 {
-                    let date = Date(timeIntervalSince1970: Double(minute * 60))
-                    let formatter = DateFormatter()
-                    formatter.dateFormat = "HH:mm"
-                    let text = formatter.string(from: date)
-                    
-                    context.draw(
-                        Text(text)
-                            .font(.system(size: 9))
-                            .foregroundColor(.gray),
-                        at: CGPoint(x: x, y: 18),
-                        anchor: .top
-                    )
-                }
-            }
-        }
-        .frame(width: CGFloat((endMs - startMs) / 60000) * pixelsPerMinute, height: 20)
-    }
-}
+// MARK: - Event Thumbnail (事件縮圖 + 圖示)
 
-/// Recording blocks layer
-struct TimelineBlocksView: View {
-    let blocks: [TimelineBlock]
-    let timelineStartMs: Int
-    let pixelsPerMinute: CGFloat
-    let height: CGFloat
-    let onTap: (TimelineBlock) -> Void
-    
-    var body: some View {
-        ZStack(alignment: .leading) {
-            ForEach(blocks) { block in
-                TimelineBlockView(
-                    block: block,
-                    timelineStartMs: timelineStartMs,
-                    pixelsPerMinute: pixelsPerMinute,
-                    height: height
-                )
-                .onTapGesture {
-                    onTap(block)
-                }
-            }
-        }
-    }
-}
-
-/// Individual recording block
-struct TimelineBlockView: View {
+struct EventThumbnailView: View {
     let block: TimelineBlock
     let timelineStartMs: Int
     let pixelsPerMinute: CGFloat
@@ -205,46 +162,64 @@ struct TimelineBlockView: View {
         return CGFloat(minutesFromStart) * pixelsPerMinute
     }
     
-    private var width: CGFloat {
+    // 縮圖寬度 (至少 40pt，最多 80pt)
+    private var thumbnailWidth: CGFloat {
         let durationMinutes = Double(block.durationMs) / 60000
-        return max(2, CGFloat(durationMinutes) * pixelsPerMinute)
+        let calculatedWidth = CGFloat(durationMinutes) * pixelsPerMinute
+        return min(80, max(40, calculatedWidth))
     }
     
     var body: some View {
-        RoundedRectangle(cornerRadius: 3)
-            .fill(blockColor)
-            .frame(width: width, height: height - 10)
-            .offset(x: xPosition)
+        VStack(spacing: 2) {
+            // 縮圖區域 (圓角矩形背景 + 圖示)
+            ZStack {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color(.systemGray5).opacity(0.8))
+                
+                // 根據 label 顯示對應圖示
+                eventIcon
+            }
+            .frame(width: thumbnailWidth, height: height - 16)
+            
+            // 底部橘色菱形標記 (動態事件標記)
+            if block.label == "motion" || block.label == "person" || block.label == "pet" {
+                Image(systemName: "diamond.fill")
+                    .font(.system(size: 8))
+                    .foregroundColor(.orange)
+            }
+        }
+        .offset(x: xPosition)
     }
     
-    private var blockColor: Color {
-        switch block.label {
-        case "motion":
-            return .orange.opacity(0.8)
-        case "recording":
-            return .blue.opacity(0.6)
+    @ViewBuilder
+    private var eventIcon: some View {
+        switch block.label.lowercased() {
+        case "person", "human":
+            Image(systemName: "figure.stand")
+                .font(.title3)
+                .foregroundColor(.orange)
+        case "pet", "dog", "cat", "animal":
+            Image(systemName: "pawprint.fill")
+                .font(.title3)
+                .foregroundColor(.orange)
         default:
-            return .green.opacity(0.5)
+            // 一般錄影/動態 - 攝影機圖示
+            Image(systemName: "video.fill")
+                .font(.caption)
+                .foregroundColor(.gray)
         }
     }
 }
 
-/// Playhead (scrubber indicator)
+// MARK: - Playhead (HomeKit 風格：單純橘色垂直線)
+
 struct PlayheadView: View {
     let height: CGFloat
     
     var body: some View {
-        VStack(spacing: 0) {
-            // Top triangle
-            Image(systemName: "arrowtriangle.down.fill")
-                .font(.system(size: 12))
-                .foregroundColor(.red)
-            
-            // Vertical line
-            Rectangle()
-                .fill(Color.red)
-                .frame(width: 2, height: height - 12)
-        }
+        Rectangle()
+            .fill(Color.orange)
+            .frame(width: 2, height: height)
     }
 }
 
