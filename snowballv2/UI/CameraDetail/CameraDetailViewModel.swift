@@ -54,13 +54,19 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     
     func onAppear() {
         Task {
-            switch camera.source {
-            case .homeKit:
-                await startHomeKitStream()
-            case .scrypted:
+            // Prioritize Scrypted Stream if available (Hybrid Mode)
+            if let _ = camera.scryptedId {
+                print("CameraDetailViewModel: Camera has Scrypted ID, seeking Scrypted stream...")
                 await startScryptedStream()
-            case .rtsp(let url):
-                await startRTSPStream(url: url)
+            } else {
+                switch camera.source {
+                case .homeKit:
+                    await startHomeKitStream()
+                case .scrypted:
+                    await startScryptedStream()
+                case .rtsp(let url):
+                    await startRTSPStream(url: url)
+                }
             }
         }
     }
