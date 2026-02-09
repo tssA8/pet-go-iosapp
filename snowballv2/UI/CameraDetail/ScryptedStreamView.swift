@@ -141,23 +141,36 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
         
         private func checkStall(player: AVPlayer) {
             // Only check if supposed to be playing
-            guard parent.isPlaying, player.timeControlStatus != .paused else {
+            guard parent.isPlaying else {
                 sameTimeCount = 0
                 return
             }
             
-            let currentTime = player.currentTime()
-            // If time hasn't moved for 2 seconds (tolerance for rounding)
-            if CMTimeCompare(currentTime, lastTime) == 0 {
-                sameTimeCount += 1
-                if sameTimeCount >= 3 { // Cached for 6 seconds (3 * 2s) -> STALLED
-                    print("ScryptedStreamView: ⚠️ Stream STALLED! Reloading...")
-                    self.reloadPlayer(player: player)
+            // If player is waiting (buffering), let it wait. Do not count as stall.
+            if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+                print("ScryptedStreamView: Buffering... (ignoring stall check)")
+                sameTimeCount = 0
+                return
+            }
+            
+            // If player SAYS it's playing, but time isn't moving -> Zombie state
+            if player.timeControlStatus == .playing {
+                let currentTime = player.currentTime()
+                // If time hasn't moved for 2 seconds (tolerance for rounding)
+                if CMTimeCompare(currentTime, lastTime) == 0 {
+                    sameTimeCount += 1
+                    if sameTimeCount >= 3 { // Cached for 6 seconds (3 * 2s) -> STALLED
+                        print("ScryptedStreamView: ⚠️ Stream STALLED (Frozen)! Reloading...")
+                        self.reloadPlayer(player: player)
+                        sameTimeCount = 0
+                    }
+                } else {
                     sameTimeCount = 0
+                    lastTime = currentTime
                 }
             } else {
+                // Paused or other state
                 sameTimeCount = 0
-                lastTime = currentTime
             }
         }
         
