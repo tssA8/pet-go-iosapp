@@ -134,6 +134,7 @@ final class ScryptedService: ScryptedServiceProtocol {
         
         do {
             print("ScryptedService: Fetching cameras from \(url)...")
+            print("ScryptedService: Fetching cameras from \(url)...")
             let (data, response) = try await session.data(for: request)
             print("ScryptedService: Got response! Data size: \(data.count) bytes")
             
