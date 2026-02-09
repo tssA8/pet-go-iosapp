@@ -49,6 +49,8 @@
 	<!-- App Transport Security -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 		<key>NSExceptionDomains</key>
 		<dict>
 			<!-- LAN (區網) -->

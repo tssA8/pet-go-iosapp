@@ -191,7 +191,8 @@ struct CameraDetailView: View {
         }
         .onAppear {
             viewModel.onAppear()
-            if viewModel.camera.nvrCameraId != nil || viewModel.camera.scryptedId != nil {
+            if (viewModel.camera.nvrCameraId != nil || viewModel.camera.scryptedId != nil) && timelineViewModel.blocks.isEmpty {
+                 print("CameraDetailView: Initial timeline load")
                 Task {
                     await timelineViewModel.loadTodayTimeline()
                 }

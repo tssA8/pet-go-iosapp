@@ -190,6 +190,42 @@ final class TimelineViewModel: ObservableObject {
             if currentTimestamp < timelineStartMs || currentTimestamp > timelineEndMs {
                 currentTimestamp = timelineStartMs
             }
+            
+            // ✅ Auto-jump logic with Grace Period
+            let isInBlock = blocks.contains { $0.startTs <= currentTimestamp && $0.endTs >= currentTimestamp }
+            
+            if !isInBlock, let lastBlock = blocks.last {
+                let nowMs = Int(Date().timeIntervalSince1970 * 1000)
+                let lastEndMs = lastBlock.endTs
+                
+                // Grace Period: If "Now" is within 30 seconds of the last recording end, stay Live.
+                // This handles cases where recording is active but maybe slightly delayed in API.
+                if currentTimestamp >= lastEndMs && currentTimestamp <= lastEndMs + 30_000 {
+                    print("TimelineViewModel: Current time is within grace period of last recording. Staying Live.")
+                } else {
+                    print("TimelineViewModel: Current time \(currentTimestamp) is in gap. Auto-jumping to last block at \(lastEndMs)")
+                    
+                    // 1. Stop Live Mode
+                    stopLiveTimer()
+                    isLive = false
+                    
+                    // 2. Calculate safe target (5s before end)
+                    let targetMs = max(lastBlock.startTs, lastEndMs - 5000)
+                    currentTimestamp = targetMs
+                    print("TimelineViewModel: 🎯 Auto-jump target: \(targetMs) (Now: \(nowMs))")
+
+                    // 3. Trigger Playback
+                    // We must cancel existing tasks and start a new fetch
+                    mappingTask?.cancel()
+                    playbackTask?.cancel()
+                    
+                    playbackTask = Task {
+                        // Small delay to ensure UI updates first
+                        try? await Task.sleep(nanoseconds: 100_000_000)
+                        await fetchPlaybackMapping(for: targetMs, shouldPlay: true)
+                    }
+                }
+            }
         } catch {
             print("TimelineViewModel: Failed to load timeline: \(error)")
             playbackState = .error("無法載入時間軸: \(error.localizedDescription)")
