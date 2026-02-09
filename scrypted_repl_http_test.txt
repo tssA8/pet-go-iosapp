@@ -1,0 +1,28 @@
+Note: Unnecessary use of -X or --request, POST is already inferred.
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0*   Trying 127.0.0.1:11080...
+* Connected to 127.0.0.1 (127.0.0.1) port 11080
+> POST /endpoint/@scrypted/core/public/repl HTTP/1.1
+> Host: 127.0.0.1:11080
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Content-Type: application/json
+> Authorization: Bearer 9b6f35c48d3d8df938b19bd489e02c16299820a71afd3dca0733b7f29ec70e7f#{"u":"peter","t":1770644323311,"d":86400000}
+> Content-Length: 22
+> 
+} [22 bytes data]
+* upload completely sent off: 22 bytes
+< HTTP/1.1 404 Not Found
+< Vary: Origin,Referer
+< Access-Control-Allow-Credentials: true
+< Access-Control-Allow-Private-Network: true
+< Access-Control-Allow-Methods: GET, POST, OPTIONS
+< Access-Control-Allow-Headers: Content-Type, Authorization, Content-Length, X-Requested-With, Access-Control-Request-Method
+< Date: Mon, 09 Feb 2026 13:47:04 GMT
+< Connection: keep-alive
+< Keep-Alive: timeout=5
+< Content-Length: 0
+< 
+100    22    0     0  100    22      0   4367 --:--:-- --:--:-- --:--:--  5500
+* Connection #0 to host 127.0.0.1 left intact
