@@ -96,6 +96,18 @@ final class CameraDetailViewModel: NSObject, ObservableObject {
     }
     
     private func startScryptedStream() async {
+        // ✅ Manual Fallback for Brio/Snowball (Low Latency Mode)
+        if camera.scryptedId == nil {
+            if camera.name.lowercased().contains("brio") || camera.name.contains("雪球") {
+                print("CameraDetailViewModel: 🚀 Activating Low Latency Mode for \(camera.name)")
+                // Use local MediaMTX RTSP stream
+                let rtspURL = URL(string: "http://127.0.0.1:8888/brio/index.m3u8")! // Use HLS for now as AVPlayer handles it better
+                self.scryptedStreamURL = rtspURL
+                self.isBuffering = true
+                return
+            }
+        }
+
         guard let scryptedId = camera.scryptedId else {
             self.error = "Scrypted ID not found."
             return
