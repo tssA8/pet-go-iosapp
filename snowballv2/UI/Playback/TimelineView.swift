@@ -53,7 +53,9 @@ struct TimelineView: View {
             viewModel.cleanup()
         }
         // ✅ 監聽 currentTimestamp 變化，自動切換日期
+        // 只有拖動時才檢查跨日（播放中 currentTimestamp 會一直變）
         .onChange(of: viewModel.currentTimestamp) { newTimestamp in
+            guard viewModel.isUserScrubbing else { return }
             checkDayBoundary(newTimestamp)
         }
     }
@@ -125,10 +127,12 @@ struct TimelineView: View {
     
     private var cameraNameLabel: some View {
         HStack(spacing: 6) {
-            // 錄影指示燈
-            Circle()
-                .fill(Color.red)
-                .frame(width: 8, height: 8)
+            // 鋄影指示燈：只在 Live 模式顯示
+            if viewModel.isLive {
+                Circle()
+                    .fill(Color.red)
+                    .frame(width: 8, height: 8)
+            }
             
             Text(cameraName)
                 .font(.callout)
@@ -143,9 +147,13 @@ struct TimelineView: View {
         ZStack {
             Color.black
             
-            // player 現在是 non-optional
-            VideoPlayer(player: viewModel.player)
-                .aspectRatio(16/9, contentMode: .fit)
+            // ✅ player 沒有 item 時顯示 placeholder
+            if viewModel.player.currentItem == nil && viewModel.playbackState == .idle {
+                placeholderView
+            } else {
+                VideoPlayer(player: viewModel.player)
+                    .aspectRatio(16/9, contentMode: .fit)
+            }
             
             // Overlay for loading/gap states
             stateOverlay
@@ -269,15 +277,21 @@ struct TimelineView: View {
                 )
                 .frame(height: timelineHeight)
                 
-                // 「即時」按鈕 (回到直播)
+                // 「即時」按鈕：回到 Live（不是關頁面）
                 Button {
-                    viewModel.cleanup()
-                    dismiss()
+                    viewModel.returnToLive()
                 } label: {
-                    Text("即時")
-                        .font(.callout)
-                        .fontWeight(.medium)
-                        .foregroundColor(.white)
+                    HStack(spacing: 4) {
+                        if viewModel.isLive {
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 6, height: 6)
+                        }
+                        Text("即時")
+                            .font(.callout)
+                            .fontWeight(.medium)
+                    }
+                    .foregroundColor(viewModel.isLive ? .red : .white)
                 }
             }
             .padding(.horizontal)

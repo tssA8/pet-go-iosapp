@@ -21,6 +21,14 @@ struct PlaybackMapping: Codable {
     let segmentStartTs: Int?   // 片段開始時間 (毫秒)
     let segmentEndTs: Int?     // 片段結束時間 (毫秒)
     
+    enum CodingKeys: String, CodingKey {
+        case type
+        case url
+        case offsetMs = "offset_ms"           // API 回傳 snake_case
+        case segmentStartTs = "segment_start_ts"
+        case segmentEndTs = "segment_end_ts"
+    }
+    
     // MARK: - Computed Properties
     
     /// 是否有可播放的錄影

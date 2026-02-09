@@ -34,6 +34,15 @@ final class NVRClient {
     private let config = NVRConfig()
     private let resolver = HostResolver()
     
+    /// 專用 URLSession (短 timeout + 限制並發連線)
+    private let playbackSession: URLSession = {
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 5
+        cfg.timeoutIntervalForResource = 10
+        cfg.httpMaximumConnectionsPerHost = 2
+        return URLSession(configuration: cfg)
+    }()
+    
     /// 獲取相機列表 (自動選擇路由)
     func fetchCameras() async throws -> [NVRCameraDTO] {
         let route = await resolver.resolve()
@@ -197,9 +206,9 @@ final class NVRClient {
         let route = await resolver.resolve()
         
         var components = URLComponents(url: config.baseURL(for: route), resolvingAgainstBaseURL: false)!
-        components.path = "/api/events/timeline"
+        components.path = "/api/timeline"
         components.queryItems = [
-            URLQueryItem(name: "cameraId", value: cameraId),
+            URLQueryItem(name: "camera", value: cameraId),  // API 用 camera 不是 cameraId
             URLQueryItem(name: "from", value: String(from)),
             URLQueryItem(name: "to", value: String(to))
         ]
@@ -240,7 +249,7 @@ final class NVRClient {
         var components = URLComponents(url: config.baseURL(for: route), resolvingAgainstBaseURL: false)!
         components.path = "/api/playback"
         components.queryItems = [
-            URLQueryItem(name: "cameraId", value: cameraId),
+            URLQueryItem(name: "camera", value: cameraId),  // API 用 camera 不是 cameraId
             URLQueryItem(name: "ts", value: String(ts))
         ]
         
@@ -251,7 +260,74 @@ final class NVRClient {
         print("NVRClient: Fetching playback for ts=\(ts)")
         
         var req = URLRequest(url: url)
-        req.timeoutInterval = 5.0 // Shorter timeout for scrubbing responsiveness
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        
+        // ✅ 使用專用 session (已設 5s timeout + 限制並發)
+        // 加入重試 1 次邏輯 (只有 timeout 才重試)
+        var lastError: Error?
+        for attempt in 1...2 {
+            do {
+                let (data, resp) = try await playbackSession.data(for: req)
+                
+                guard let httpResp = resp as? HTTPURLResponse else {
+                    throw NVRError.invalidResponse
+                }
+                
+                guard httpResp.statusCode == 200 else {
+                    throw NVRError.httpError(code: httpResp.statusCode)
+                }
+                
+                let mapping = try JSONDecoder().decode(PlaybackMapping.self, from: data)
+                print("NVRClient: ✅ Playback mapping: type=\(mapping.type.rawValue), url=\(mapping.url ?? "nil")")
+                return mapping
+            } catch let error as URLError where error.code == .timedOut {
+                print("NVRClient: ⚠️ Timeout on attempt \(attempt), \(attempt < 2 ? "retrying..." : "giving up")")
+                lastError = error
+                if attempt < 2 {
+                    try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s before retry
+                }
+            } catch {
+                throw error
+            }
+        }
+        
+        throw lastError ?? NVRError.invalidResponse
+    }
+    
+    // MARK: - AI Events
+    
+    /// 取得指定時間範圍的 AI 偵測事件
+    /// - Parameters:
+    ///   - cameraId: 攝影機 ID
+    ///   - from: 開始時間 (Unix seconds)
+    ///   - to: 結束時間 (Unix seconds)
+    ///   - labels: 過濾標籤 (預設 person,cat)
+    /// - Returns: AI 事件列表
+    func fetchEvents(
+        cameraId: String,
+        from: Int64,
+        to: Int64,
+        labels: [AIEventLabel] = [.person, .cat]
+    ) async throws -> [AIEvent] {
+        let route = await resolver.resolve()
+        
+        var components = URLComponents(url: config.baseURL(for: route), resolvingAgainstBaseURL: false)!
+        components.path = "/api/events"
+        components.queryItems = [
+            URLQueryItem(name: "camera", value: cameraId),
+            URLQueryItem(name: "from", value: String(from)),
+            URLQueryItem(name: "to", value: String(to)),
+            URLQueryItem(name: "labels", value: labels.map { $0.rawValue }.joined(separator: ","))
+        ]
+        
+        guard let url = components.url else {
+            throw NVRError.invalidResponse
+        }
+        
+        print("NVRClient: Fetching events from \(url)")
+        
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 10.0
         req.cachePolicy = .reloadIgnoringLocalCacheData
         
         let (data, resp) = try await URLSession.shared.data(for: req)
@@ -264,9 +340,9 @@ final class NVRClient {
             throw NVRError.httpError(code: httpResp.statusCode)
         }
         
-        let mapping = try JSONDecoder().decode(PlaybackMapping.self, from: data)
-        print("NVRClient: ✅ Playback mapping: type=\(mapping.type.rawValue), url=\(mapping.url ?? "nil")")
-        return mapping
+        let events = try JSONDecoder().decode([AIEvent].self, from: data)
+        print("NVRClient: ✅ Loaded \(events.count) AI events")
+        return events
     }
     
     // MARK: - URL Helper

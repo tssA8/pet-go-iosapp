@@ -2,10 +2,10 @@
 //  TimelineScrollView.swift
 //  snowballv2
 //
-//  HomeKit 風格時間軸 (重構版)
-//  - 透明背景
+//  HomeKit 風格時間軸 (Canvas Rendering)
+//  - Canvas 繪製錄影區塊 (淺灰/橘色)
 //  - 中央橘色播放頭
-//  - 事件縮圖 + 人物/寵物圖示
+//  - 無錄影區域為背景色 (深色)
 //
 
 import SwiftUI
@@ -26,26 +26,27 @@ struct TimelineScrollView: View {
         return CGFloat(durationMinutes) * pixelsPerMinute
     }
     
-    // Playhead is fixed at center
-    private var playheadScreenPosition: CGFloat {
-        UIScreen.main.bounds.width / 2
-    }
-    
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .center) {
-                // 底部時間刻度線 (灰色虛線)
-                timelineTrack
-                    .offset(x: -scrollOffset)
+                // Background (Dark Gray for empty areas)
+                Color.black.opacity(0.8)
                 
-                // 事件縮圖 + 圖示
-                eventThumbnails
+                // Timeline Blocks (Recorded Segments)
+                timelineBlocksCanvas
+                    .frame(width: timelineWidth, height: height)
                     .offset(x: -scrollOffset)
+                    
+                // Hours Markers (Optional, but helpful)
+                // To be added later if needed
             }
             .frame(width: geometry.size.width, height: height)
-            // 中央橘色播放頭 (固定在時間軸中央)
+            .clipped()
+            // Playhead (Orange, Centered)
             .overlay(
-                PlayheadView(height: height)
+                Rectangle()
+                    .fill(Color.orange)
+                    .frame(width: 2, height: height)
                     .position(x: geometry.size.width / 2, y: height / 2)
             )
             .contentShape(Rectangle())
@@ -87,44 +88,57 @@ struct TimelineScrollView: View {
         }
     }
     
-    // MARK: - Timeline Track (底部虛線)
+    // MARK: - Blocks Rendering (Canvas)
     
-    private var timelineTrack: some View {
+    private var timelineBlocksCanvas: some View {
         Canvas { context, size in
-            // 畫一條灰色虛線作為時間軸底部
-            let y = size.height / 2
+            let blocks = viewModel.blocks
+            let events = viewModel.events
+            let startMs = viewModel.timelineStartMs
+            // let ppm = pixelsPerMinute // captured implicitly
             
-            // 虛線樣式
-            var path = Path()
-            path.move(to: CGPoint(x: 0, y: y))
-            path.addLine(to: CGPoint(x: timelineWidth, y: y))
+            // 1. Draw Recording Blocks
+            for block in blocks {
+                // Calculate position
+                let offsetMs = Double(block.startTs - startMs)
+                let durationMs = Double(block.durationMs)
+                
+                let x = (offsetMs / 60000.0) * pixelsPerMinute
+                let w = (durationMs / 60000.0) * pixelsPerMinute
+                
+                // Draw Rect
+                let rect = CGRect(x: x, y: 0, width: w, height: size.height)
+                
+                // Color: Light Gray for recording
+                let color: Color = Color.white.opacity(0.3)
+                context.fill(Path(rect), with: .color(color))
+            }
             
-            context.stroke(
-                path,
-                with: .color(.gray.opacity(0.5)),
-                style: StrokeStyle(lineWidth: 1, dash: [4, 4])
-            )
-        }
-        .frame(width: timelineWidth, height: height)
-    }
-    
-    // MARK: - Event Thumbnails (事件縮圖)
-    
-    private var eventThumbnails: some View {
-        ZStack(alignment: .leading) {
-            ForEach(viewModel.blocks) { block in
-                EventThumbnailView(
-                    block: block,
-                    timelineStartMs: viewModel.timelineStartMs,
-                    pixelsPerMinute: pixelsPerMinute,
-                    height: height
-                )
-                .onTapGesture {
-                    viewModel.jumpToBlock(block)
+            // 2. Draw AI Events (dots)
+            for event in events {
+                let eventMs = Double(event.startTs * 1000)
+                
+                // Only draw visible events
+                if eventMs < Double(startMs) { continue }
+                
+                let offsetMs = eventMs - Double(startMs)
+                let x = (offsetMs / 60000.0) * pixelsPerMinute
+                
+                // Draw dot
+                let dotSize = 8.0
+                let dotRect = CGRect(x: x - dotSize/2, y: size.height - 12, width: dotSize, height: dotSize)
+                
+                var color: Color = .white
+                switch event.label {
+                case .person: color = .orange
+                case .cat: color = .blue
+                case .dog: color = .brown
+                case .car: color = .red
                 }
+                
+                context.fill(Path(ellipseIn: dotRect), with: .color(color))
             }
         }
-        .frame(width: timelineWidth, height: height)
     }
     
     // MARK: - Helpers
@@ -146,80 +160,6 @@ struct TimelineScrollView: View {
         let minutesFromStart = CGFloat(msFromStart) / 60000
         let positionX = minutesFromStart * pixelsPerMinute
         return positionX - screenWidth / 2
-    }
-}
-
-// MARK: - Event Thumbnail (事件縮圖 + 圖示)
-
-struct EventThumbnailView: View {
-    let block: TimelineBlock
-    let timelineStartMs: Int
-    let pixelsPerMinute: CGFloat
-    let height: CGFloat
-    
-    private var xPosition: CGFloat {
-        let minutesFromStart = Double(block.startTs - timelineStartMs) / 60000
-        return CGFloat(minutesFromStart) * pixelsPerMinute
-    }
-    
-    // 縮圖寬度 (至少 40pt，最多 80pt)
-    private var thumbnailWidth: CGFloat {
-        let durationMinutes = Double(block.durationMs) / 60000
-        let calculatedWidth = CGFloat(durationMinutes) * pixelsPerMinute
-        return min(80, max(40, calculatedWidth))
-    }
-    
-    var body: some View {
-        VStack(spacing: 2) {
-            // 縮圖區域 (圓角矩形背景 + 圖示)
-            ZStack {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Color(.systemGray5).opacity(0.8))
-                
-                // 根據 label 顯示對應圖示
-                eventIcon
-            }
-            .frame(width: thumbnailWidth, height: height - 16)
-            
-            // 底部橘色菱形標記 (動態事件標記)
-            if block.label == "motion" || block.label == "person" || block.label == "pet" {
-                Image(systemName: "diamond.fill")
-                    .font(.system(size: 8))
-                    .foregroundColor(.orange)
-            }
-        }
-        .offset(x: xPosition)
-    }
-    
-    @ViewBuilder
-    private var eventIcon: some View {
-        switch block.label.lowercased() {
-        case "person", "human":
-            Image(systemName: "figure.stand")
-                .font(.title3)
-                .foregroundColor(.orange)
-        case "pet", "dog", "cat", "animal":
-            Image(systemName: "pawprint.fill")
-                .font(.title3)
-                .foregroundColor(.orange)
-        default:
-            // 一般錄影/動態 - 攝影機圖示
-            Image(systemName: "video.fill")
-                .font(.caption)
-                .foregroundColor(.gray)
-        }
-    }
-}
-
-// MARK: - Playhead (HomeKit 風格：單純橘色垂直線)
-
-struct PlayheadView: View {
-    let height: CGFloat
-    
-    var body: some View {
-        Rectangle()
-            .fill(Color.orange)
-            .frame(width: 2, height: height)
     }
 }
 

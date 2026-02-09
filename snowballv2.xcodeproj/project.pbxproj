@@ -41,6 +41,7 @@
 		9F74FE712F25D41100C3CA58 /* snowballv2UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE702F25D41100C3CA58 /* snowballv2UITests.swift */; };
 		9F74FE732F25D41100C3CA58 /* snowballv2UITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F74FE722F25D41100C3CA58 /* snowballv2UITestsLaunchTests.swift */; };
 		9F87D3AF2F36D1E40047A36C /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F87D3AE2F36D1E40047A36C /* Media.xcassets */; };
+		A4872F141247C9027AD96335 /* AIEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8459B35AEFC27A87D197F57 /* AIEvent.swift */; };
 		A4D98548A2C1D1714C27EA2A /* CameraEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3ED4EE661D7A20DE3EC69BF /* CameraEntity.swift */; };
 		A5BFF23224AF8B4DFDECE9AA /* CameraDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D938726DA28A4ED9D8BD33A5 /* CameraDetailView.swift */; };
 		AB7ABFD3F9DB4F500F54FE8E /* LoadRoomsUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8F0FB69E7A0A39786DCCEE /* LoadRoomsUseCase.swift */; };
@@ -160,6 +161,7 @@
 		CA7AA07BE0C4BCCFB4ADDA67 /* Pods-snowballv2.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-snowballv2.release.xcconfig"; path = "Target Support Files/Pods-snowballv2/Pods-snowballv2.release.xcconfig"; sourceTree = "<group>"; };
 		CDD2593F8B5DD5B40E3586AC /* RoomRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomRepository.swift; sourceTree = "<group>"; };
 		D4A5FCF03B62AB74D17FC339 /* RoomEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoomEntity.swift; sourceTree = "<group>"; };
+		D8459B35AEFC27A87D197F57 /* AIEvent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIEvent.swift; sourceTree = "<group>"; };
 		D938726DA28A4ED9D8BD33A5 /* CameraDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraDetailView.swift; sourceTree = "<group>"; };
 		F2689D5AF4EE37A7C6A2378F /* snowballv2App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = snowballv2App.swift; sourceTree = "<group>"; };
 		F554DD402795EF2412AEA632 /* NVRConfig.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NVRConfig.swift; sourceTree = "<group>"; };
@@ -572,6 +574,7 @@
 				4598946864BC744CD37F622A /* Recording.swift */,
 				0CDC7DE4C559A90AF458959B /* TimelineBlock.swift */,
 				A404063741E4268C75FF1854 /* PlaybackMapping.swift */,
+				D8459B35AEFC27A87D197F57 /* AIEvent.swift */,
 			);
 			path = Entity;
 			sourceTree = "<group>";
@@ -798,6 +801,7 @@
 				1D719ED16916B94E6238260E /* TimelineView.swift in Sources */,
 				F625BE2E08CF3209D89AA341 /* TimelineScrollView.swift in Sources */,
 				CC2F7E7011DFA98D23DDCF7A /* DatePickerStripView.swift in Sources */,
+				A4872F141247C9027AD96335 /* AIEvent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

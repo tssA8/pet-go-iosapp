@@ -15,9 +15,9 @@ struct TimelineBlock: Codable, Identifiable {
     let label: String     // 類型標籤 (recording / motion / etc.)
     
     enum CodingKeys: String, CodingKey {
-        case id = "recordingId"
-        case startTs = "startTs"
-        case endTs = "endTs"
+        case id = "recording_id"      // API 回傳 snake_case
+        case startTs = "start_ts"
+        case endTs = "end_ts"
         case label
     }
     

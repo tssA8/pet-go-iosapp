@@ -14,6 +14,7 @@ struct CameraDetailView: View {
     @StateObject private var recorder = ScryptedRecorder()
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) var colorScheme
     
     // Playback List (Floating or separate?)
     @State private var showPlaybackList = false
@@ -71,10 +72,32 @@ struct CameraDetailView: View {
                         .background(Color.black)
                     
                     // Loading Indicator
-                    if timelineViewModel.playbackState == .loading {
+                    if isPlaybackLoadingOrDownloading {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: .white))
                             .scaleEffect(1.5)
+                    } else if case .gap = timelineViewModel.playbackState {
+                         VStack(spacing: 8) {
+                            Image(systemName: "video.slash")
+                                .font(.largeTitle)
+                                .foregroundColor(.gray)
+                            Text("此時間沒有錄影")
+                                .font(.subheadline)
+                                .foregroundColor(.gray)
+                        }
+                        .background(Color.black.opacity(0.6).padding(20).cornerRadius(10))
+                    } else if case .error(let msg) = timelineViewModel.playbackState {
+                         VStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle")
+                                .font(.largeTitle)
+                                .foregroundColor(.red)
+                            Text(msg)
+                                .font(.caption)
+                                .foregroundColor(.white)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding()
+                        .background(Color.black.opacity(0.8).cornerRadius(8))
                     }
                 }
                 
@@ -92,30 +115,69 @@ struct CameraDetailView: View {
             
             // MARK: - Timeline Controls
             VStack(spacing: 0) {
-                // Date Picker
-                DatePickerStripView(selectedDate: $timelineViewModel.selectedDate) { date in
-                    Task {
-                        await timelineViewModel.loadTimeline(for: date)
+                // 1. Date Picker Strip (Only if NVR supported)
+                if viewModel.camera.nvrCameraId != nil {
+                    DatePickerStripView(selectedDate: $timelineViewModel.selectedDate) { date in
+                        Task {
+                            await timelineViewModel.loadTimeline(for: date)
+                        }
                     }
+                    .padding(.bottom, 8)
                 }
-                .padding(.bottom, 8)
                 
                 Spacer()
                 
-                // Timeline Scroll + Buttons
+                // 2. Central Time Header (HomeKit Style)
+                if viewModel.camera.nvrCameraId != nil {
+                    timeHeader
+                }
+                
+                Spacer()
+                
+                // 3. Timeline Scroll + Buttons
                 timelineControlSection
             }
             .background(Color(.systemBackground))
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true) // Hide default back button for custom tiny one
         .toolbar {
+            // Left: Tiny Back Button
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: { dismiss() }) {
+                    Image(systemName: "chevron.left")
+                        .font(.body.weight(.semibold))
+                        .foregroundColor(.primary)
+                }
+            }
+            
+            // Center: Camera Name
             ToolbarItem(placement: .principal) {
                 Text(viewModel.camera.name)
                     .font(.headline)
             }
+            
+            // Right: Recording Indicator (Live Only) OR Playback List
             ToolbarItem(placement: .navigationBarTrailing) {
-                 Button(action: { showPlaybackList = true }) {
-                    Image(systemName: "list.bullet")
+                HStack {
+                    if timelineViewModel.isLive {
+                        Button(action: {
+                            if isRecordingActive {
+                                Task { await recorder.stopRecording() }
+                            } else {
+                                recorder.startRecording()
+                            }
+                        }) {
+                            Image(systemName: isRecordingActive ? "stop.circle.fill" : "record.circle")
+                                .font(.title3)
+                                .foregroundColor(.red)
+                        }
+                    }
+                    
+                    Button(action: { showPlaybackList = true }) {
+                        Image(systemName: "list.bullet")
+                            .font(.body)
+                            .foregroundColor(.primary)
+                    }
                 }
             }
         }
@@ -129,8 +191,10 @@ struct CameraDetailView: View {
         }
         .onAppear {
             viewModel.onAppear()
-            Task {
-                await timelineViewModel.loadTodayTimeline()
+            if viewModel.camera.nvrCameraId != nil {
+                Task {
+                    await timelineViewModel.loadTodayTimeline()
+                }
             }
         }
         .onDisappear {
@@ -186,61 +250,106 @@ struct CameraDetailView: View {
     
     // MARK: - Timeline Control Section
     
+    // MARK: - Time Header
+    
+    private var timeHeader: some View {
+        VStack(spacing: 4) {
+             Text(formatTime(timelineViewModel.currentTimestamp))
+                .font(.system(size: 34, weight: .regular, design: .default)) // Big time
+                .monospacedDigit()
+            
+            Text(formatFullDate(timelineViewModel.currentTimestamp))
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+        }
+    }
+
+    // MARK: - Timeline Control Section
+    
     private var timelineControlSection: some View {
         VStack(spacing: 8) {
-            // Live Status & Time
-            HStack {
-                // Share Button (Left)
-                Button(action: {
-                    // TODO: Implement Clip/Share
-                }) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.title3)
-                }
-                
-                Spacer()
-                
-                // Current Time Display
-                VStack(spacing: 2) {
-                    Text(formatTime(timelineViewModel.currentTimestamp))
-                        .font(.title2.monospacedDigit())
-                        .fontWeight(.medium)
-                    
-                    Text(formatWeekday(timelineViewModel.currentTimestamp))
-                        .font(.caption)
+            // If NO NVR support, show simple Live status
+            if viewModel.camera.nvrCameraId == nil {
+                HStack {
+                    Spacer()
+                    Image(systemName: "livephoto")
+                        .foregroundColor(.orange)
+                    Text("Live Stream")
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
+                    Spacer()
                 }
-                
+                .padding()
                 Spacer()
-                
-                // Live Button (Right) - Only active if not live
-                Button(action: {
-                    timelineViewModel.returnToLive()
-                }) {
-                    Text("即時") // LIVE
-                        .font(.subheadline.bold())
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(timelineViewModel.isLive ? Color.orange : Color(.systemGray5))
-                        .foregroundColor(timelineViewModel.isLive ? .white : .primary)
-                        .cornerRadius(16)
+            } else {
+                // Controls Row: [Play/Pause] [Timeline] [Live]
+                HStack(spacing: 12) {
+                    // 1. Play/Pause Button (Fixed Left)
+                    Button(action: togglePlayPause) {
+                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                            .font(.title2)
+                            .foregroundColor(.primary)
+                            .frame(width: 44, height: 44)
+                    }
+                    
+                    // 2. Timeline Scroller
+                    TimelineScrollView(
+                        viewModel: timelineViewModel,
+                        height: 60,
+                        pixelsPerMinute: 8
+                    )
+                    .frame(height: 60)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    
+                    // 3. Live Button (Right)
+                    Button(action: {
+                        timelineViewModel.returnToLive()
+                    }) {
+                        HStack(spacing: 4) {
+                            if timelineViewModel.isLive {
+                                Circle().fill(Color.gray).frame(width: 6, height: 6)
+                                Text("LIVE")
+                                    .font(.caption.bold())
+                                    .foregroundColor(.gray)
+                            } else {
+                                Text("● 即時")
+                                    .font(.subheadline.bold())
+                                    .foregroundColor(.orange)
+                            }
+                        }
+                        .frame(width: 60, height: 44)
+                        .background(Color(.systemGray6).opacity(0.5)) // Light background
+                        .cornerRadius(22)
+                    }
+                    .disabled(timelineViewModel.isLive)
                 }
-                .disabled(timelineViewModel.isLive)
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal)
-            
-            // Timeline Scroller
-            TimelineScrollView(
-                viewModel: timelineViewModel,
-                height: 80,
-                pixelsPerMinute: 8
-            )
-            .frame(height: 80)
         }
         .padding(.bottom, 20)
     }
     
     // MARK: - Helpers
+    
+    private var isPlaying: Bool {
+        timelineViewModel.player.timeControlStatus == .playing
+    }
+    
+    private func togglePlayPause() {
+        if isPlaying {
+            timelineViewModel.player.pause()
+        } else {
+            timelineViewModel.player.play()
+        }
+    }
+    
+    // MARK: - Helpers
+    
+    private var isPlaybackLoadingOrDownloading: Bool {
+        if case .loading = timelineViewModel.playbackState { return true }
+        if case .downloading = timelineViewModel.playbackState { return true }
+        return false
+    }
     
     private func formatTime(_ timestamp: Int) -> String {
         let date = Date(timeIntervalSince1970: Double(timestamp) / 1000)
@@ -249,7 +358,7 @@ struct CameraDetailView: View {
         return formatter.string(from: date)
     }
     
-    private func formatWeekday(_ timestamp: Int) -> String {
+    private func formatFullDate(_ timestamp: Int) -> String {
         let date = Date(timeIntervalSince1970: Double(timestamp) / 1000)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_TW")

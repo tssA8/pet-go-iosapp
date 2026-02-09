@@ -26,6 +26,7 @@ final class TimelineViewModel: ObservableObject {
     // MARK: - Published State
     
     @Published var blocks: [TimelineBlock] = []
+    @Published var events: [AIEvent] = []  // ✅ AI 事件
     @Published var playbackState: TimelinePlaybackState = .idle
     @Published var currentTimestamp: Int = 0  // milliseconds (由 time observer 更新)
     @Published var isLoadingBlocks = false
@@ -40,7 +41,7 @@ final class TimelineViewModel: ObservableObject {
     let cameraId: String
     private let nvrClient: NVRClient
     private let throttler = RequestThrottler(minInterval: 0.2)
-    private let debouncer = RequestDebouncer(delay: 0.3)
+    private let debouncer = RequestDebouncer(delay: 0.5)  // ✅ 增加到 0.5s 避免過於頻繁的播放切換
     private var liveTimer: Timer? // ✅ 用於 Live 模式更新時間
     
     // MARK: - Task Management
@@ -52,10 +53,15 @@ final class TimelineViewModel: ObservableObject {
     
     private var downloadTasks: [String: Task<URL, Error>] = [:]
     
+    /// 單飛鎖：同一個 ts 不重複處理
+    private var lastScrubEndTs: Int = 0
+    
     // MARK: - Time Observer (player → timeline 回饋)
     
     private var timeObserverToken: Any?
     private var playbackAnchorMs: Int?  // 這支影片的 0 秒對應時間軸哪個 timestamp
+    private var lastObserverBucket: Int = -1  // 去抖用：200ms bucket
+    private var lastPlaybackSwitchTime: Date = .distantPast  // ✅ 防止過於頻繁的播放切換
     
     // MARK: - Timeline Range
     
@@ -106,7 +112,16 @@ final class TimelineViewModel: ObservableObject {
     }
     
     func returnToLive() {
+        // ✅ 完整清除回放狀態
         player.pause()
+        detachTimeObserver()
+        playbackAnchorMs = nil
+        lastObserverBucket = -1
+        currentVideoURL = nil
+        player.replaceCurrentItem(with: nil)
+        playbackState = .idle
+        
+        // 回到 Live 模式
         startLiveTimer()
     }
     
@@ -140,6 +155,8 @@ final class TimelineViewModel: ObservableObject {
         player.replaceCurrentItem(with: nil)
         currentVideoURL = nil
         playbackAnchorMs = nil
+        lastObserverBucket = -1
+        lastScrubEndTs = 0  // ✅ reset 單飛鎖
         playbackState = .idle
         
         do {
@@ -149,6 +166,20 @@ final class TimelineViewModel: ObservableObject {
                 to: timelineEndMs
             )
             print("TimelineViewModel: Loaded \(blocks.count) blocks for \(from)")
+            
+            // ✅ 嘗試載入 AI 事件 (如果 API 支援)
+            do {
+                let events = try await nvrClient.fetchEvents(
+                    cameraId: cameraId,
+                    from: Int64(fromMs) / 1000,
+                    to: Int64(toMs) / 1000
+                )
+                self.events = events
+                print("TimelineViewModel: Loaded \(events.count) events")
+            } catch {
+                print("TimelineViewModel: Failed to load events (optional): \(error)")
+                self.events = []
+            }
             
             // 如果沒有錄影，顯示提示
             if blocks.isEmpty {
@@ -203,16 +234,21 @@ final class TimelineViewModel: ObservableObject {
         
         currentTimestamp = safeTimestamp
         
-        mappingTask?.cancel()
-        mappingTask = Task {
-            guard await throttler.shouldRequest() else { return }
-            await fetchPlaybackMapping(for: safeTimestamp, shouldPlay: false)
-        }
+        // ✅ FIX: 拖動中不發 API 請求，只更新 UI
+        // 真正的 fetch 會在 scrubEnd 時觸發
+        // 這樣可以避免快速拖動時打爆 NVR Server
     }
     
     func scrubEnd(at timestamp: Int) {
         let nowMs = Int(Date().timeIntervalSince1970 * 1000)
         let safeTimestamp = min(timestamp, nowMs + 2000)
+        
+        // ✅ 單飛鎖：同一個 ts 不重複處理
+        guard safeTimestamp != lastScrubEndTs else {
+            print("TimelineViewModel: Skipping duplicate scrubEnd for ts=\(safeTimestamp)")
+            return
+        }
+        lastScrubEndTs = safeTimestamp
         
         currentTimestamp = safeTimestamp
         isUserScrubbing = false  // ✅ 放開手指
@@ -230,6 +266,7 @@ final class TimelineViewModel: ObservableObject {
             stopLiveTimer()
         }
         
+        // ✅ 取消之前的 task，確保只有最新一筆生效
         mappingTask?.cancel()
         playbackTask?.cancel()
         
@@ -366,19 +403,34 @@ final class TimelineViewModel: ObservableObject {
             let fileURL = try await downloadTask.value
             downloadTasks[videoId] = nil
             
-            if Task.isCancelled { return }
+            // ✅ 不再檢查 Task.isCancelled
+            // 下載完成後就播放，不管 parent task 有沒有被取消
+            // 這樣可以避免下載完成但不播放的問題
             
             await playLocalFile(url: fileURL, offset: offsetSeconds)
             currentVideoURL = fullURLString
         } catch {
             downloadTasks[videoId] = nil
-            if Task.isCancelled { return }
-            print("TimelineViewModel: Download failed: \(error)")
-            playbackState = .error("下載失敗: \(error.localizedDescription)")
+            // 只有真正的錯誤才 log，取消不算錯誤
+            if !(error is CancellationError) {
+                print("TimelineViewModel: Download failed: \(error)")
+                playbackState = .error("下載失敗: \(error.localizedDescription)")
+            }
         }
     }
     
     private func playLocalFile(url: URL, offset: Double) async {
+        // ✅ Cooldown 保護：防止過於頻繁的 AVPlayerItem 切換
+        // 這會觸發 AVFoundation system-level media pipeline reset
+        let timeSinceLastSwitch = Date().timeIntervalSince(lastPlaybackSwitchTime)
+        if timeSinceLastSwitch < 0.3 {
+            print("TimelineViewModel: Skipping playback - cooldown \(Int(timeSinceLastSwitch * 1000))ms")
+            // ✅ 重要：跳過時要設成 idle，否則 UI 會卡在 loading
+            playbackState = .idle
+            return
+        }
+        lastPlaybackSwitchTime = Date()
+        
         // ✅ 先移除舊的 observer
         detachTimeObserver()
         
@@ -399,6 +451,7 @@ final class TimelineViewModel: ObservableObject {
         
         player.play()
         playbackState = .playing(url: url.absoluteString)
+        print("TimelineViewModel: ▶️ Playing \(url.lastPathComponent) at offset \(offset)s")
     }
     
     // MARK: - Time Observer (player → timeline)
@@ -408,20 +461,23 @@ final class TimelineViewModel: ObservableObject {
         
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
         timeObserverToken = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
-            Task { @MainActor in
-                guard let self = self else { return }
-                
-                // ✅ 使用者正在拖時，不要搶走 timestamp
-                guard !self.isUserScrubbing else { return }
-                
-                guard let anchorMs = self.playbackAnchorMs else { return }
-                
-                let currentMs = Int(time.seconds * 1000)
-                let newTimestamp = anchorMs + currentMs
-                
-                // 更新 currentTimestamp（讓指針動）
-                self.currentTimestamp = newTimestamp
-            }
+            guard let self else { return }
+            
+            // ✅ 使用者正在拖時，不要搶走 timestamp
+            guard !self.isUserScrubbing else { return }
+            
+            guard let anchorMs = self.playbackAnchorMs else { return }
+            
+            let newTimestamp = anchorMs + Int(time.seconds * 1000)
+            
+            // ✅ 去抖：200ms bucket，同一個 bucket 只更新一次
+            // 避免 SwiftUI "multiple times per frame" 警告
+            let bucket = newTimestamp / 200
+            guard bucket != self.lastObserverBucket else { return }
+            self.lastObserverBucket = bucket
+            
+            // 更新 currentTimestamp（讓指針動）
+            self.currentTimestamp = newTimestamp
         }
         print("TimelineViewModel: Attached time observer")
     }
