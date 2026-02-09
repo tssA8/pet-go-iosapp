@@ -116,7 +116,7 @@ struct CameraDetailView: View {
             // MARK: - Timeline Controls
             VStack(spacing: 0) {
                 // 1. Date Picker Strip (Only if NVR supported)
-                if viewModel.camera.nvrCameraId != nil {
+                if viewModel.camera.nvrCameraId != nil || viewModel.camera.scryptedId != nil {
                     DatePickerStripView(selectedDate: $timelineViewModel.selectedDate) { date in
                         Task {
                             await timelineViewModel.loadTimeline(for: date)
@@ -128,7 +128,7 @@ struct CameraDetailView: View {
                 Spacer()
                 
                 // 2. Central Time Header (HomeKit Style)
-                if viewModel.camera.nvrCameraId != nil {
+                if viewModel.camera.nvrCameraId != nil || viewModel.camera.scryptedId != nil {
                     timeHeader
                 }
                 
@@ -191,7 +191,7 @@ struct CameraDetailView: View {
         }
         .onAppear {
             viewModel.onAppear()
-            if viewModel.camera.nvrCameraId != nil {
+            if viewModel.camera.nvrCameraId != nil || viewModel.camera.scryptedId != nil {
                 Task {
                     await timelineViewModel.loadTodayTimeline()
                 }
@@ -269,7 +269,7 @@ struct CameraDetailView: View {
     private var timelineControlSection: some View {
         VStack(spacing: 8) {
             // If NO NVR support, show simple Live status
-            if viewModel.camera.nvrCameraId == nil {
+            if viewModel.camera.nvrCameraId == nil && viewModel.camera.scryptedId == nil {
                 HStack {
                     Spacer()
                     Image(systemName: "livephoto")
