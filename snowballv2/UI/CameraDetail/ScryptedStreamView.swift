@@ -26,13 +26,13 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
         controller.videoGravity = .resizeAspectFill
         controller.view.backgroundColor = .black
         
-        // Create player item with low-latency settings
+        // Create player item with stability settings
         let item = AVPlayerItem(url: streamURL)
-        item.preferredForwardBufferDuration = 2.0  // Only buffer ~2 seconds for low latency
+        item.preferredForwardBufferDuration = 5.0  // Buffer 5s for stability (2x segment duration)
         item.canUseNetworkResourcesForLiveStreamingWhilePaused = true
         
         let newPlayer = AVPlayer(playerItem: item)
-        newPlayer.automaticallyWaitsToMinimizeStalling = false  // Don't wait for buffer to fill
+        newPlayer.automaticallyWaitsToMinimizeStalling = true  // Let AVPlayer handle buffering
         newPlayer.isMuted = true // Mute by default for live preview
         controller.player = newPlayer
         
@@ -69,13 +69,13 @@ struct ScryptedStreamView: UIViewControllerRepresentable {
                 context.coordinator.stopObserving(player: oldPlayer)
             }
             
-            // Create new player with low-latency settings
+            // Create new player with stability settings
             let item = AVPlayerItem(url: streamURL)
-            item.preferredForwardBufferDuration = 2.0
+            item.preferredForwardBufferDuration = 5.0
             item.canUseNetworkResourcesForLiveStreamingWhilePaused = true
             
             let newPlayer = AVPlayer(playerItem: item)
-            newPlayer.automaticallyWaitsToMinimizeStalling = false
+            newPlayer.automaticallyWaitsToMinimizeStalling = true
             newPlayer.isMuted = true
             uiViewController.player = newPlayer
             
