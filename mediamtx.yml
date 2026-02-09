@@ -1,0 +1,4 @@
+paths:
+  brio:
+    runOnInit: ffmpeg -f avfoundation -framerate 30 -video_size 1280x720 -i "Brio 300" -c:v libx264 -preset veryfast -profile:v main -pix_fmt yuv420p -b:v 4000k -maxrate 4500k -bufsize 8000k -g 60 -keyint_min 60 -sc_threshold 0 -an -f rtsp rtsp://localhost:8554/brio
+    runOnInitRestart: yes

@@ -32,7 +32,17 @@ final class AppContainer: ObservableObject {
         
         let scrypted = ScryptedService()
         // ⚠️ IMPORTANT: Update these values with your Scrypted server settings
-        scrypted.configure(baseURL: "http://192.168.1.110:11080", token: nil)
+        scrypted.configure(baseURL: "https://192.168.1.110:10443", token: nil)
+        
+        // Auto-login with credentials
+        Task {
+            do {
+                try await scrypted.login(username: "peter", password: "0901")
+            } catch {
+                print("AppContainer: Failed to login to Scrypted: \(error)")
+            }
+        }
+        
         self.scryptedService = scrypted
         
         self.photoLibraryService = PhotoLibraryService()
