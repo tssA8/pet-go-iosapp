@@ -78,6 +78,46 @@ final class ScryptedService: ScryptedServiceProtocol {
         print("ScryptedService: Configured with baseURL=\(self.baseURL ?? "nil")")
     }
     
+    func login(username: String, password: String) async throws {
+        guard let baseURL = baseURL else { throw ScryptedError.notConfigured }
+        guard let url = URL(string: "\(baseURL)/login") else { throw ScryptedError.invalidURL }
+        
+        print("ScryptedService: Logging in to \(url)...")
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        let body = ["username": username, "password": password]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        do {
+            let (data, response) = try await session.data(for: request)
+            
+            guard let httpResponse = response as? HTTPURLResponse else {
+                throw ScryptedError.invalidResponse
+            }
+            
+            if httpResponse.statusCode == 200 {
+                // Parse response to get token
+                if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let token = json["token"] as? String {
+                    self.token = token
+                    print("ScryptedService: ✅ Login successful! Token: \(token.prefix(10))...")
+                } else {
+                     // Fallback check
+                     print("ScryptedService: Login 200 OK. Body: \(String(data: data, encoding: .utf8) ?? "")")
+                }
+            } else {
+                print("ScryptedService: Login failed with status \(httpResponse.statusCode)")
+                throw ScryptedError.invalidResponse
+            }
+        } catch {
+            print("ScryptedService: Login error: \(error)")
+            throw error
+        }
+    }
+    
     // MARK: - Fetch Cameras
     
     func fetchCameras() async throws -> [ScryptedCamera] {
