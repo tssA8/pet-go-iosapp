@@ -200,7 +200,7 @@ final class TimelineViewModel: ObservableObject {
                 
                 // Grace Period: If "Now" is within 30 seconds of the last recording end, stay Live.
                 // This handles cases where recording is active but maybe slightly delayed in API.
-                if currentTimestamp >= lastEndMs && currentTimestamp <= lastEndMs + 30_000 {
+                if currentTimestamp >= lastEndMs && currentTimestamp <= lastEndMs + 120_000 {
                     print("TimelineViewModel: Current time is within grace period of last recording. Staying Live.")
                 } else {
                     print("TimelineViewModel: Current time \(currentTimestamp) is in gap. Auto-jumping to last block at \(lastEndMs)")
