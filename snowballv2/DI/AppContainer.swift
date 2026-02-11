@@ -32,12 +32,13 @@ final class AppContainer: ObservableObject {
         
         let scrypted = ScryptedService()
         // ⚠️ IMPORTANT: Update these values with your Scrypted server settings
-        scrypted.configure(baseURL: "https://192.168.1.110:10443", token: nil)
+        // ⚠️ IMPORTANT: Base URL is now in Secrets.swift
+        scrypted.configure(baseURL: Secrets.scryptedBaseURL, token: nil)
         
         // Auto-login with credentials
         Task {
             do {
-                try await scrypted.login(username: "peter", password: "0901")
+                try await scrypted.login(username: Secrets.scryptedUsername, password: Secrets.scryptedPassword)
             } catch {
                 print("AppContainer: Failed to login to Scrypted: \(error)")
             }

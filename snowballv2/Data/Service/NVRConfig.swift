@@ -14,10 +14,10 @@ enum NVRRoute: String {
 
 struct NVRConfig {
     // LAN (區網)
-    let lanHost: String = "192.168.1.200"
+    let lanHost: String = Secrets.nvrLanHost
     
     // Tailscale (外網)
-    let tsHost: String = "100.126.22.32"
+    let tsHost: String = Secrets.nvrTailscaleHost
     
     // Ports
     let apiPort: Int = 8080      // NVR API Server
