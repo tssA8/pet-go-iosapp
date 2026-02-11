@@ -16,3 +16,6 @@ Pods/
 
 # OS X
 .DS_Store
+
+# Media Artifacts
+*.mp4
