@@ -1,4 +1,9 @@
 paths:
   brio:
-    runOnInit: ffmpeg -f avfoundation -framerate 30 -video_size 1280x720 -i "Brio 300:2" -c:v h264_videotoolbox -b:v 2000k -maxrate 2500k -bufsize 4000k -g 30 -keyint_min 30 -c:a aac -b:a 64k -ar 44100 -f rtsp rtsp://localhost:8554/brio
+    runOnInit: ffmpeg -f avfoundation -framerate 30 -video_size 1280x720 -i "Brio 300:2" -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -b:v 3000k -g 15 -keyint_min 15 -sc_threshold 0 -c:a aac -b:a 128k -ar 44100 -f rtsp rtsp://localhost:8554/brio
     runOnInitRestart: yes
+    record: yes
+    recordPath: ./recordings/%path/%Y-%m-%d_%H-%M-%S
+    recordFormat: fmp4
+    recordSegmentDuration: 1s
+    recordDeleteAfter: 24h
